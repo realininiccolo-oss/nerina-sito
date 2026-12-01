@@ -5,57 +5,52 @@ Uso: python3 strumenti/controlla.py   (dalla radice del repository). Esce con 1 
 2. Niente <script> salvo /sito.js e i blocchi di dati <script type="application/json"> (non si eseguono; devono essere
    JSON valido e non contenere «</»), niente risorse (src, href di link) fuori da nerina.eu, niente @import o url() esterni nel CSS.
 3. Ogni link interno porta a un file esistente; ogni ancora esiste nella pagina d'arrivo.
-4. noindex esattamente dove c'era in b2f5422 (più 404.html, pagina nuova).
-5. Testo visibile di <main> uguale a b2f5422, salvo le frasi del passo 4 (testo estratto, non HTML).
-   Pagine delle funzioni e indice: nuove dal 18/11, nessun confronto. La pagina iniziale (it, en) è esclusa dal 18/11: testi nuovi chiesti da Niccolò (17/11 23:57); per lei si
-   controlla solo che abbia la riga di Nerina Devs con il link all'informativa.
+4. «Bozza» e noindex solo sulle pagine il cui <main> ha ancora un segnaposto «[?]» o «[da completare]» (e su tutte
+   quelle); in più noindex su 404.html. Le 10 pagine legali hanno il noindex del loro sorgente.
+5. Testo visibile di <main> delle 10 pagine legali uguale a sorgenti/legali/ (testo estratto, non HTML); ogni frase
+   del passo 4 c'è una volta sola.
+   Pagine delle funzioni e indice: nuove dal 18/11, nessun confronto. La pagina iniziale (it, en) è esclusa dal 18/11:
+   testi nuovi chiesti il 17/11 alle 23:57; per lei si controlla solo che abbia la riga di Nerina Devs.
+Le copie in sorgenti/legali/ sono pubblicate anch'esse: i controlli 1-4 valgono pure per loro.
 6. Contrasto ≥ 4,5:1 per testo e link nei due temi (valori letti da sito.css).
 """
 import html.parser
 import json
 import pathlib
 import re
-import subprocess
 import sys
 from urllib.parse import urlparse
 
 RADICE = pathlib.Path(__file__).resolve().parent.parent
-SORGENTE = "b2f5422"
+SORGENTI = "sorgenti/legali/"
 NOME = re.compile(r"Niccol|Realini")
-CON_NOME = {"informativa/index.html", "termini/index.html", "en/informativa/index.html", "en/terms/index.html"}
-PAGINE_VECCHIE = [
-    "index.html", "contatti/index.html", "elimina-account/index.html", "sicurezza-minori/index.html",
-    "informativa/index.html", "termini/index.html", "en/index.html", "en/contact/index.html",
+PAGINE_LEGALI = [
+    "contatti/index.html", "elimina-account/index.html", "sicurezza-minori/index.html",
+    "informativa/index.html", "termini/index.html", "en/contact/index.html",
     "en/delete-account/index.html", "en/child-safety/index.html", "en/informativa/index.html", "en/terms/index.html",
 ]
+CON_NOME = {s + p for p in ("informativa/index.html", "termini/index.html", "en/informativa/index.html",
+                            "en/terms/index.html") for s in ("", SORGENTI)}
+SEGNAPOSTO = ("[?]", "[da completare]")
 BLOCCHI = {"p", "li", "h1", "h2", "h3", "h4", "td", "th", "tr", "div", "section", "nav", "ul", "ol", "table",
            "main", "header", "footer", "thead", "tbody", "br"}
 
 ED_IT = ("Nerina è pubblicata con il nome Nerina Devs. Chi è il titolare del trattamento è scritto nell'informativa.")
 ED_EN = "Nerina is published under the name Nerina Devs. The data controller is named in the privacy policy."
-# Passo 4, in testo semplice: vecchio → nuovo. Tutto il resto del testo deve restare identico.
+# Passo 4, in testo semplice: le frasi senza nome che ogni sorgente deve avere una volta sola (vedi NOME in
+# costruisci.py). Tutto il testo di <main> deve restare identico a quello del sorgente.
 ATTESI = {
-    "index.html": [("Nerina è l'app di Nerina Devs, il nome con cui Niccolò Realini pubblica l'app.", ED_IT)],
-    "en/index.html": [("Nerina is the app by Nerina Devs, the name under which Niccolò Realini publishes the app.",
-                       ED_EN)],
     "contatti/index.html": [
-        ("Nerina Devs è il nome con cui Niccolò Realini pubblica l'app. Nel pilota la gestisce questa persona, "
-         "non una società, con domicilio a Erbusco (BS).",
-         ED_IT + " Nel pilota Nerina è gestita da una persona fisica, non da una società, a Erbusco (BS)."),
-        ("il punto di contatto è Niccolò,", "il punto di contatto è il responsabile della sicurezza dei minori,")],
-    "elimina-account/index.html": [("Nerina Devs è il nome con cui Niccolò Realini pubblica l'app.", ED_IT)],
-    "sicurezza-minori/index.html": [
-        ("Nerina Devs è il nome con cui Niccolò Realini pubblica l'app.", ED_IT),
-        ("è Niccolò, che gestisce Nerina.", "è il responsabile della sicurezza dei minori di Nerina.")],
+        ED_IT + " Nel pilota Nerina è gestita da una persona fisica, non da una società, a Erbusco (BS).",
+        "il punto di contatto è il responsabile della sicurezza dei minori,"],
+    "elimina-account/index.html": [ED_IT],
+    "sicurezza-minori/index.html": [ED_IT, "è il responsabile della sicurezza dei minori di Nerina."],
     "en/contact/index.html": [
-        ("Nerina Devs is the name under which Niccolò Realini publishes the app. During the pilot it is run by this "
-         "person, not a company, based in Erbusco (BS), Italy.",
-         ED_EN + " During the pilot Nerina is run by a private individual, not a company, in Erbusco (BS), Italy."),
-        ("the point of contact is Niccolò,", "the point of contact is the child safety officer,")],
-    "en/delete-account/index.html": [("Nerina Devs is the name under which Niccolò Realini publishes the app.", ED_EN)],
-    "en/child-safety/index.html": [
-        ("Nerina Devs is the name under which Niccolò Realini publishes the app.", ED_EN),
-        ("is Niccolò, who runs Nerina.", "is Nerina's child safety officer.")],
+        ED_EN + " During the pilot Nerina is run by a private individual, not a company, in Erbusco (BS), Italy.",
+        "the point of contact is the child safety officer,"],
+    "en/delete-account/index.html": [ED_EN],
+    "en/child-safety/index.html": [ED_EN, "is Nerina's child safety officer."],
+    "termini/index.html": ["(vedi l'Informativa)."],
 }
 
 # Coppie testo/sfondo usate in sito.css (variabili). Tutte devono stare ≥ 4,5:1 nei due temi.
@@ -83,11 +78,14 @@ class Estrattore(html.parser.HTMLParser):
         self.in_json = False
         self.json = []          # contenuto dei blocchi <script type="application/json">
         self.noindex = False
+        self.bozza = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if "id" in a:
             self.ids.add(a["id"])
+        if a.get("class") == "bozza-pagina":
+            self.bozza = True
         if tag == "script":
             if a.get("type") == "application/json" and "src" not in a:
                 self.in_json = True
@@ -135,11 +133,6 @@ def normalizza(t):
     t = re.sub(r"\s+", " ", t).strip()
     t = re.sub(r" · ", " ", t)       # i separatori «·» tra i link della vecchia home diventano schede
     return t
-
-
-def vecchio(p):
-    return subprocess.run(["git", "show", f"{SORGENTE}:{p}"], cwd=RADICE, capture_output=True, text=True,
-                          check=True).stdout
 
 
 def luminanza(esa):
@@ -230,11 +223,24 @@ def main():
                 if u.fragment not in ids.ids:
                     errori.append(f"[3] {p}: ancora mancante {v}")
 
-    # 4. noindex
-    for p in PAGINE_VECCHIE:
-        prima = leggi(vecchio(p)).noindex
-        if prima != analisi[p].noindex:
-            errori.append(f"[4] {p}: noindex prima={prima} ora={analisi[p].noindex}")
+    # 4. «Bozza» e noindex
+    for p in PAGINE_LEGALI:
+        for q in (p, SORGENTI + p):
+            if q not in analisi:
+                errori.append(f"[4] manca {q}")
+    for p, e in analisi.items():
+        if p == "404.html":
+            continue
+        testo = normalizza("".join(e.testo))
+        segnaposto = any(s in testo for s in SEGNAPOSTO)
+        if e.noindex != segnaposto:
+            errori.append(f"[4] {p}: segnaposto={segnaposto} ma noindex={e.noindex}")
+        if e.bozza != segnaposto:
+            errori.append(f"[4] {p}: segnaposto={segnaposto} ma riquadro Bozza={e.bozza}")
+    for p in PAGINE_LEGALI:
+        s = SORGENTI + p
+        if p in analisi and s in analisi and analisi[p].noindex != analisi[s].noindex:
+            errori.append(f"[4] {p}: noindex diverso dal sorgente")
     if not analisi["404.html"].noindex:
         errori.append("[4] 404.html senza noindex")
 
@@ -242,19 +248,18 @@ def main():
     for p, riga in (("index.html", ED_IT), ("en/index.html", ED_EN)):
         if riga not in normalizza("".join(analisi[p].testo)):
             errori.append(f"[5] {p}: manca la riga «{riga[:40]}…»")
-    for p in PAGINE_VECCHIE:
-        if p in ("index.html", "en/index.html"):
-            continue
-        prima = normalizza("".join(leggi(vecchio(p)).testo))
-        for a, b in ATTESI.get(p, []):
-            if prima.count(a) != 1:
-                errori.append(f"[5] {p}: frase attesa non trovata nel testo vecchio: {a[:60]}…")
-            prima = prima.replace(a, b)
+    for p in PAGINE_LEGALI:
+        if p not in analisi or SORGENTI + p not in analisi:
+            continue                                    # già segnalato dal controllo 4
+        prima = normalizza("".join(analisi[SORGENTI + p].testo))
+        for frase in ATTESI.get(p, []):
+            if prima.count(frase) != 1:
+                errori.append(f"[5] {SORGENTI}{p}: frase attesa trovata {prima.count(frase)} volte: {frase[:60]}…")
         ora = normalizza("".join(analisi[p].testo))
         if prima != ora:
             i = next((k for k in range(min(len(prima), len(ora))) if prima[k] != ora[k]), min(len(prima), len(ora)))
-            errori.append(f"[5] {p}: testo diverso dal carattere {i}: prima «…{prima[max(0,i-40):i+60]}» "
-                          f"ora «…{ora[max(0,i-40):i+60]}»")
+            errori.append(f"[5] {p}: testo diverso dal carattere {i}: sorgente «…{prima[max(0,i-40):i+60]}» "
+                          f"pagina «…{ora[max(0,i-40):i+60]}»")
 
     # 6. contrasto, su tutti i temi (strumenti/temi.py)
     sys.path.insert(0, str(pathlib.Path(__file__).parent))

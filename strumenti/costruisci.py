@@ -1,15 +1,14 @@
 """Costruisce le pagine di nerina.eu con la grafica v1 (18/11/2026).
 
-Parte dalle pagine del commit b2f5422 («Sito minimo nerina.eu 17/11»), lette con git:
+Le 10 pagine legali partono da sorgenti/legali/ (esportate dal prototipo: vedi sorgenti/LEGGIMI.md):
 - tiene <head> (lang, hreflang, noindex, titolo) e il contenuto di <main>;
-- cambia solo le frasi col nome (decisione 17/11, passo 4) e l'impaginazione;
+- controlla le frasi col nome (blocco NOME, decisione 17/11, passo 4) e cambia l'impaginazione;
 - rifà testata, piè di pagina, pagina iniziale e 404.
 Uso: python3 strumenti/costruisci.py   (dalla radice del repository)
 """
 import html
 import pathlib
 import re
-import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -19,12 +18,13 @@ import funzioni as fz  # noqa: E402
 import temi  # noqa: E402
 
 RADICE = pathlib.Path(__file__).resolve().parent.parent
-SORGENTE = "b2f5422"
+SORGENTI = RADICE / "sorgenti" / "legali"
 
+# Le pagine legali: stesso percorso in sorgenti/legali/ e nel sito (gli indirizzi sono già dati a Google).
 PAGINE = [
-    "index.html", "contatti/index.html", "elimina-account/index.html", "sicurezza-minori/index.html",
+    "contatti/index.html", "elimina-account/index.html", "sicurezza-minori/index.html",
     "informativa/index.html", "termini/index.html",
-    "en/index.html", "en/contact/index.html", "en/delete-account/index.html", "en/child-safety/index.html",
+    "en/contact/index.html", "en/delete-account/index.html", "en/child-safety/index.html",
     "en/informativa/index.html", "en/terms/index.html",
 ]
 
@@ -34,43 +34,39 @@ EDITORE_IT = ("Nerina è pubblicata con il nome <strong>Nerina Devs</strong>. Ch
 EDITORE_EN = ("Nerina is published under the name <strong>Nerina Devs</strong>. The data controller is named in the "
               "<a href=\"/en/informativa/#who-processes-the-data\">privacy policy</a>.")
 
-# Passo 4: frasi col nome → frasi nuove (testo HTML esatto di b2f5422). Ogni frase deve comparire una volta sola.
+
+
+def ferma(frase):
+    """Coppia vecchio → nuovo con vecchio == nuovo: non cambia niente, ma la frase deve esserci una volta sola."""
+    return frase, frase
+
+
+# Passo 4 (frasi col nome). Dal 01/12 i testi in sorgenti/legali/ hanno già le frasi senza nome, quindi ogni coppia è
+# «ferma»: se una frase cambia o sparisce, la costruzione si ferma con il nome del file e la coppia va aggiornata.
+# Se un testo tornasse col nome, si rimette qui la coppia (frase col nome, frase senza). Testo HTML esatto dei sorgenti.
 NOME = {
     "contatti/index.html": [
-        ("Nerina Devs è il nome con cui Niccolò Realini pubblica l&#x27;app. Nel pilota la gestisce questa persona, "
-         "non una società, con domicilio a Erbusco (BS).",
-         EDITORE_IT + " Nel pilota Nerina è gestita da una persona fisica, non da una società, a Erbusco (BS)."),
-        ("il punto di contatto è Niccolò, a support@nerina.eu",
-         "il punto di contatto è il responsabile della sicurezza dei minori, a support@nerina.eu"),
+        ferma(EDITORE_IT + " Nel pilota Nerina è gestita da una persona fisica, non da una società, a Erbusco (BS)."),
+        ferma("il punto di contatto è il responsabile della sicurezza dei minori, a support@nerina.eu"),
     ],
-    "elimina-account/index.html": [
-        ("Nerina Devs è il nome con cui Niccolò Realini pubblica l&#x27;app.", EDITORE_IT),
-    ],
+    "elimina-account/index.html": [ferma(EDITORE_IT)],
     "sicurezza-minori/index.html": [
-        ("Nerina Devs è il nome con cui Niccolò Realini pubblica l&#x27;app.", EDITORE_IT),
-        ("Il punto di contatto per la sicurezza dei minori è <strong>Niccolò</strong>, che gestisce Nerina.",
-         "Il punto di contatto per la sicurezza dei minori è il <strong>responsabile della sicurezza dei minori di "
-         "Nerina</strong>."),
+        ferma(EDITORE_IT),
+        ferma("Il punto di contatto per la sicurezza dei minori è il <strong>responsabile della sicurezza dei minori di "
+              "Nerina</strong>."),
     ],
     "en/contact/index.html": [
-        ("Nerina Devs is the name under which Niccolò Realini publishes the app. During the pilot it is run by this "
-         "person, not a company, based in Erbusco (BS), Italy.",
-         EDITORE_EN + " During the pilot Nerina is run by a private individual, not a company, in Erbusco (BS), Italy."),
-        ("the point of contact is Niccolò, at support@nerina.eu",
-         "the point of contact is the child safety officer, at support@nerina.eu"),
+        ferma(EDITORE_EN + " During the pilot Nerina is run by a private individual, not a company, in Erbusco (BS), "
+              "Italy."),
+        ferma("the point of contact is the child safety officer, at support@nerina.eu"),
     ],
-    "en/delete-account/index.html": [
-        ("Nerina Devs is the name under which Niccolò Realini publishes the app.", EDITORE_EN),
-    ],
+    "en/delete-account/index.html": [ferma(EDITORE_EN)],
     "en/child-safety/index.html": [
-        ("Nerina Devs is the name under which Niccolò Realini publishes the app.", EDITORE_EN),
-        ("The child safety point of contact is <strong>Niccolò</strong>, who runs Nerina.",
-         "The child safety point of contact is Nerina&#x27;s <strong>child safety officer</strong>."),
+        ferma(EDITORE_EN),
+        ferma("The child safety point of contact is Nerina&#x27;s <strong>child safety officer</strong>."),
     ],
-    # [I] solo l'indirizzo del link, non il testo: l'ancora #il-diario-e-il-passero non esiste nell'informativa.
-    "termini/index.html": [
-        ('href="/informativa/#il-diario-e-il-passero"', 'href="/informativa/#il-passero-e-il-modello-linguistico"'),
-    ],
+    # I termini v2 non hanno più il link a #il-diario-e-il-passero: «Informativa» è testo semplice.
+    "termini/index.html": [ferma("(vedi l&#x27;Informativa).")],
 }
 
 CHROME = {
@@ -94,8 +90,7 @@ CHROME = {
 
 
 def originale(percorso):
-    return subprocess.run(["git", "show", f"{SORGENTE}:{percorso}"], cwd=RADICE, check=True,
-                          capture_output=True, text=True).stdout
+    return (SORGENTI / percorso).read_text(encoding="utf-8")
 
 
 def parti(testo):
@@ -203,25 +198,28 @@ def pagina_404():
 def main():
     (RADICE / "temi.css").write_text(temi.css(), encoding="utf-8")
     voci_casa = {}
-    for p in PAGINE:
-        lang, testa, nav, corpo, voci = parti(originale(p))
-        if p in ("index.html", "en/index.html"):
-            voci_casa[lang] = voci
-        for vecchio, nuovo in NOME.get(p, []):
-            n = corpo.count(vecchio)
-            if n != 1:
-                sys.exit(f"{p}: «{vecchio[:50]}…» trovato {n} volte, atteso 1")
-            corpo = corpo.replace(vecchio, nuovo)
-        if p in ("index.html", "en/index.html"):
-            corpo, classe = casa_v2.casa(lang), "pagina-casa"
-            c = CHROME[lang]
-            testa = re.sub(r"<title>.*?</title>", f"<title>{c['titolo']}</title>", testa)
-            testa = testa.replace("</title>\n", f"</title>\n<meta name=\"description\" content=\"{c['descrizione']}\">\n", 1)
-        else:
-            corpo, classe = impagina(corpo, lang), "pagina-testo"
+    # La pagina iniziale di ogni lingua prima delle sue pagine legali: l'ordine fissa gli id dei disegni (bandiere).
+    for p in ["index.html", *PAGINE[:5], "en/index.html", *PAGINE[5:]]:
         attuale = "/" + p.removesuffix("index.html")
-        altro = re.search(r'href="([^"]+)"', nav).group(1)
-        url_it, url_en = (attuale, altro) if lang == "it" else (altro, attuale)
+        if p in ("index.html", "en/index.html"):
+            # non è una pagina legale e non ha un sorgente: testa e corpo dai generatori; le voci del piè sono quelle
+            # esportate, le stesse in tutte le pagine di una lingua
+            lang = "en" if p.startswith("en/") else "it"
+            voci = voci_casa[lang] = parti(originale("en/contact/index.html" if lang == "en"
+                                                     else "contatti/index.html"))[4]
+            c = CHROME[lang]
+            testa = testa_nuova(lang, c["titolo"], c["descrizione"], "/", "/en/")
+            corpo, classe, url_it, url_en = casa_v2.casa(lang), "pagina-casa", "/", "/en/"
+        else:
+            lang, testa, nav, corpo, voci = parti(originale(p))
+            for vecchio, nuovo in NOME.get(p, []):
+                n = corpo.count(vecchio)
+                if n != 1:
+                    sys.exit(f"sorgenti/legali/{p}: «{vecchio[:50]}…» trovato {n} volte, atteso 1")
+                corpo = corpo.replace(vecchio, nuovo)
+            corpo, classe = impagina(corpo, lang), "pagina-testo"
+            altro = re.search(r'href="([^"]+)"', nav).group(1)
+            url_it, url_en = (attuale, altro) if lang == "it" else (altro, attuale)
         (RADICE / p).write_text(documento(lang, testa, classe, corpo, url_it, url_en, voci, attuale), encoding="utf-8")
         print("scritta", p)
     # pagine delle funzioni
