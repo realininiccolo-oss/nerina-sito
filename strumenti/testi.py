@@ -48,10 +48,10 @@ FRASI_CON_SIGLA = [
     (("A7",),
      "Nerina è in prova: per ora la usano poche persone.",
      "Nerina is being tested: for now only a few people use it."),
-    # §A.2: la frase del blocco «Lista d'attesa» che afferma il codice d'invito.
+    # §A.2: la frase del blocco «Lista d'attesa» che afferma l'invito. D-HL (2/12): «un invito», non «un codice».
     (("A8",),
-     "Per entrare serve un codice d'invito",
-     "You need an invitation code to get in"),
+     "Per entrare serve un invito",
+     "You need an invitation to get in"),
     (("B1",),
      "Su Nerina non ci sono vetrine, post né annunci a pagamento. Un'attività o un'associazione dice che cosa offre; "
      "il passero lo porta solo a chi lo sta cercando.",
@@ -144,12 +144,18 @@ HOME = dict(
     stato=("A7",),
     # §A.2: il blocco della lista d'attesa (c'è solo se A8 è `vera`).
     attesa_titolo=("Lista d'attesa", "Waiting list"),
-    attesa_testo=("Per entrare serve un codice d'invito: per ora lo hanno solo i tester. Se vuoi sapere quando Nerina "
+    attesa_testo=("Per entrare serve un invito: per ora lo hanno solo i tester. Se vuoi sapere quando Nerina "
                   "apre, scrivi a support@nerina.eu con oggetto «Lista d'attesa».",
-                  "You need an invitation code to get in: for now only testers have one. If you would like to know "
+                  "You need an invitation to get in: for now only testers have one. If you would like to know "
                   "when Nerina opens, write to support@nerina.eu with the subject “Waiting list”."),
     attesa_href=("mailto:support@nerina.eu?subject=Lista%20d%27attesa", "mailto:support@nerina.eu?subject=Waiting%20list"),
     attesa_link=("Scrivi per la lista d'attesa", "Write to join the waiting list"),
+    # Accanto al collegamento (@legale, 2/12): che cosa succede all'email. Italiano di @legale; l'inglese è la traduzione.
+    attesa_nota=("Scrivendoci chiedi di essere avvisato quando c'è posto: teniamo il tuo indirizzo e il messaggio solo "
+                 "per questo, al più 6 mesi, e li cancelliamo quando vuoi scrivendo a support@nerina.eu.",
+                 "By writing to us you ask to be told when there is room: we keep your address and your message only "
+                 "for this, for at most 6 months, and we delete them whenever you like if you write to "
+                 "support@nerina.eu."),
     # Google Play con PLAY_PUBBLICA = False.
     play=("Su Google Play, per ora in prova chiusa.", "On Google Play, in closed testing for now."),
     aziende=("Per le aziende e le associazioni", "For businesses and associations"),

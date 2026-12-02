@@ -190,7 +190,8 @@ def pagina_casa(lang, aff):
         parti.append(f'<p class="stato">{e(st[1 + k])}</p>')
     if vera(("A8",)):
         parti.append(f'<section class="attesa"><h2>{e(H["attesa_titolo"][k])}</h2><p>{e(H["attesa_testo"][k])}</p>'
-                     f'<p><a href="{H["attesa_href"][k]}">{e(H["attesa_link"][k])}</a></p></section>')
+                     f'<p><a href="{H["attesa_href"][k]}">{e(H["attesa_link"][k])}</a></p>'
+                     f'<p>{e(H["attesa_nota"][k])}</p></section>')
     if not config.PLAY_PUBBLICA:
         parti.append(f'<p class="play">{e(H["play"][k])}</p>')
     else:

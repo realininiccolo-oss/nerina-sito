@@ -25,7 +25,8 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
     Piazzolla 400 e 600 (latin e latin-ext, woff2) con licenza OFL e fonti-v13.css locale con font-display: swap.
 17. Home (lavoro 11, §4.1-4.2, §8.1, §A.2): titolo, h1, descrizione fatta solo delle sue frasi vere; ordine marchio ·
     apertura · scena · righe · stato · lista d'attesa · Google Play · aziende; una riga con una frase non `vera` esce con
-    il suo titolo; la lista d'attesa c'è solo se A8 è `vera`, con il mailto esatto; nessun modulo; scena come al §9
+    il suo titolo; la lista d'attesa c'è solo se A8 è `vera`, con il mailto esatto e dopo il collegamento la nota di
+    @legale sull'email (2/12); nessun modulo; scena come al §9
     (<picture> col modo scuro, srcset 720w e 1320w, sizes, width/height, loading eager, decoding async); un solo marchio.
 18. «Per le aziende» (lavoro 12, §4.3-4.4, §A.4): titolo, h1, descrizione fatta solo delle sue frasi vere; ordine
     apertura · elenchi · «Prezzi» con etichetta · B9 · frase del prezzo · «Scrivici» con il mailto; una voce non `vera`
@@ -914,7 +915,7 @@ def main():
         st = testi.frase_con_sigla(*H["stato"])
         (attesi if vera(st[0]) else assenti).append(normalizza(st[1 + lg]))
         blocco = [H["attesa_titolo"][lg], normalizza(H["attesa_testo"][lg]), f"[[a {H['attesa_href'][lg]}]]",
-                  normalizza(H["attesa_link"][lg])]
+                  normalizza(H["attesa_link"][lg]), normalizza(H["attesa_nota"][lg])]
         if vera(("A8",)):
             attesi += blocco
             if H["attesa_titolo"][lg] not in titoli_h2:

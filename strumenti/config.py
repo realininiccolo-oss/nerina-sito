@@ -22,6 +22,6 @@ AZIENDE_NOINDEX = True
 
 # Variante della riga «Il passero torna» (A3a con le persone, A3b senza). [I lavoro 09] False: in staging
 # PASSERO_SENSALE è false, come voleva la regia. Ma A3a è vera anche così (affermazioni.json): il volo «persone nuove»
-# propone persone con il deterministico di oggi, il sensale spento cambia solo chi sceglie. Decide Niccolò; il
-# controllo 10 pretende `vera` per la variante scelta.
+# propone persone con il deterministico di oggi, il sensale spento cambia solo chi sceglie. Deciso il 2/12 (D-HL): A3b,
+# la più prudente. Il controllo 10 pretende `vera` per la variante scelta.
 SENSALE = False

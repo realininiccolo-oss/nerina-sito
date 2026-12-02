@@ -22,7 +22,7 @@
   "A3a": {
     "stato": "vera",
     "dove": "src/prototipo/passero/agente.py:1496",
-    "nota": "Anche con PASSERO_SENSALE=false il volo «persone_nuove» propone persone con il deterministico di oggi (affinita.applica, agente.py:1482-1496; sensale.py:3). Il sensale spento cambia solo chi sceglie, non se le persone arrivano. SENSALE del sito resta False [I]: domanda per Niccolò."
+    "nota": "Anche con PASSERO_SENSALE=false il volo «persone_nuove» propone persone con il deterministico di oggi (affinita.applica, agente.py:1482-1496; sensale.py:3). Il sensale spento cambia solo chi sceglie, non se le persone arrivano. SENSALE del sito resta False: deciso il 2/12 (D-HL), la variante più prudente (A3b)."
   },
   "A3b": {
     "stato": "vera",
@@ -54,7 +54,7 @@
     "dove": "src/prototipo/passero/account/servizio.py:439",
     "pubblicazione": "invito (deploy/ambienti/staging.esempio:16)",
     "partenza": "aperta: il profilo pilota senza la variabile ISCRIZIONE (src/prototipo/passero/config.py:190) e deploy/ambienti/pilota.esempio:13; diventa invito se il lavoro 14 (D-HG) è unito",
-    "nota": "Con ISCRIZIONE=invito chi non ha un invito per la sua email non entra (_invito_valido dà None, servizio.py:439; email «Nerina per ora è solo su invito»). [I] L'invito è legato all'email: la persona non scrive nessun codice (l'iscrizione dell'app non ha il campo, mobile/src/schermate/Iscrizione.tsx:57; email d'invito «Iscriviti con questo indirizzo email», testi/it.json:5). Domanda per Niccolò sulla parola «codice»."
+    "nota": "Con ISCRIZIONE=invito chi non ha un invito per la sua email non entra (_invito_valido dà None, servizio.py:439; email «Nerina per ora è solo su invito»). [I] L'invito è legato all'email: la persona non scrive nessun codice (l'iscrizione dell'app non ha il campo, mobile/src/schermate/Iscrizione.tsx:57; email d'invito «Iscriviti con questo indirizzo email», testi/it.json:5). Deciso il 2/12 (D-HL): la frase del sito dice «serve un invito», senza «codice»."
   },
   "B1": {
     "stato": "falsa",
@@ -69,7 +69,7 @@
   "B3": {
     "stato": "falsa",
     "dove": "src/prototipo/passero/aziende.py:141",
-    "nota": "Le «voci» di un'azienda sono i prodotti; il pannello /api/azienda/prodotti risponde solo alle 4 aziende del catalogo finto (e_azienda_demo, aziende.py:141; rotte in web/api2.py:1276-1320). Nessun prestito. L'app inglese li chiama «Products» (mobile/src/testi/en.json:859), non «Entries»."
+    "nota": "Le «voci» di un'azienda sono i prodotti; il pannello /api/azienda/prodotti risponde solo alle 4 aziende del catalogo finto (e_azienda_demo, aziende.py:141; rotte in web/api2.py:1276-1320). Nessun prestito. L'app inglese li chiama «Products» (mobile/src/testi/en.json:859), non «Entries». D-HL (2/12): B3 resta fuori."
   },
   "B4": {
     "stato": "vera",
@@ -79,7 +79,7 @@
   "B5": {
     "stato": "falsa",
     "dove": "src/prototipo/passero/foglie.py:38",
-    "nota": "Su un prodotto «Ti interessa. All'azienda non arriva nulla.» I messaggi a un'organizzazione esistono (messaggi_org.py, POST /api/messaggi-org) ma non nascono da una Voce."
+    "nota": "Su un prodotto «Ti interessa. All'azienda non arriva nulla.» I messaggi a un'organizzazione esistono (messaggi_org.py, POST /api/messaggi-org) ma non nascono da una Voce. D-HL (2/12): B5 resta fuori."
   },
   "B6": {
     "stato": "vera",
