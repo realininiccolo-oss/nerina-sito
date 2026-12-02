@@ -525,6 +525,20 @@ def main():
             stato = (aff.get(s) or {}).get("stato")
             if stato not in ("vera", "falsa", "non trovata"):
                 err(10, f"affermazioni.json: la sigla {s} non c'è o ha uno stato non valido ({stato!r})")
+            # «vera» e «falsa» si dicono solo con file e riga del prototipo (spec §6).
+            dove = str((aff.get(s) or {}).get("dove") or "")
+            if stato in ("vera", "falsa") and not re.search(r"[\w./-]+:\d+", dove):
+                err(10, f"affermazioni.json: {s} è {stato!r} senza file:riga in «dove» ({dove!r})")
+        # A8 (§A.2, §6): valore dell'ambiente di pubblicazione e valore di partenza del profilo pilota.
+        a8 = aff.get("A8") or {}
+        for chiave in ("pubblicazione", "partenza"):
+            if not str(a8.get(chiave) or "").strip():
+                err(10, f"affermazioni.json: A8 senza «{chiave}» (valore di ISCRIZIONE)")
+        # config.SENSALE sceglie la variante della riga «Il passero torna»: quella scelta dev'essere `vera` anche prima
+        # che la home esista (lavoro 09).
+        scelta = "A3a" if config.SENSALE else "A3b"
+        if (aff.get(scelta) or {}).get("stato") != "vera":
+            err(10, f"config.SENSALE = {config.SENSALE} sceglie {scelta}, che è {(aff.get(scelta) or {}).get('stato')!r}")
     variante_non_ammessa = "A3a" if not config.SENSALE else "A3b"
     for p in NUOVE:
         if p not in analisi:

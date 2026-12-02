@@ -1,0 +1,104 @@
+{
+  "_fonte": {
+    "prototipo": "build\\main, commit 0ba316cc, letto in sola lettura il 2/12/2026 (lavoro 09 della coda del 1/12)",
+    "ambiente_di_pubblicazione": "staging (deploy/ambienti/staging.esempio: PROFILO=demo_v2, ISCRIZIONE=invito, PASSERO_SENSALE=false); il file vero del server (/etc/nerina/ambiente) non si legge da qui [?]",
+    "regola": "vera / falsa / non trovata (spec §6); falsa o non trovata: la frase esce, non si riscrive"
+  },
+  "A1": {
+    "stato": "vera",
+    "dove": "src/prototipo/passero/web/api2.py:1008",
+    "nota": "POST /api/passero/invia avvia il giro; il flusso del volo è GET /api/passero/giri/{giro}/flusso (api2.py:1018); fasi pronto, volo, tornato nella pagina (statico/v2/app.js:1409-1458). Serve la verifica dell'identità (web/api_account.py:91)."
+  },
+  "A2": {
+    "stato": "falsa",
+    "dove": "src/prototipo/passero/classifica.py:373",
+    "nota": "Cercare e offrire sì (classifica.py:26, «cerco»/«offro»), eventi sì (agente.py:642), comprare sì (prodotti del catalogo). «Cedere» no: il passero riconosce «vendo/cedo» e chiede «La pubblico come offerta?», ma nessun codice pubblica l'offerta di un privato (non c'è un archivio di offerte di persone né un percorso «vendita» nel conduttore, conduttore.py:95)."
+  },
+  "A3": {
+    "stato": "vera",
+    "dove": "src/prototipo/passero/agente.py:1334",
+    "nota": "Ritorno anche senza foglie (agente.py:1334, notifica d'arrivo anche con zero foglie). IA: Mistral (config.py:133); staging.esempio:38 parte con LLM_PROVIDER=fake e passa a mistral a mano [?] valore di oggi sul server."
+  },
+  "A3a": {
+    "stato": "vera",
+    "dove": "src/prototipo/passero/agente.py:1496",
+    "nota": "Anche con PASSERO_SENSALE=false il volo «persone_nuove» propone persone con il deterministico di oggi (affinita.applica, agente.py:1482-1496; sensale.py:3). Il sensale spento cambia solo chi sceglie, non se le persone arrivano. SENSALE del sito resta False [I]: domanda per Niccolò."
+  },
+  "A3b": {
+    "stato": "vera",
+    "dove": "src/prototipo/passero/agente.py:1475",
+    "nota": "Associazioni e luoghi: pista LUOGHI (agente.py:1473-1475); eventi: desideri_eventi (agente.py:642); cose: foglie di prodotto (foglie.py:37). In staging i prodotti sono solo quelli delle 4 aziende del catalogo finto (aziende.py:141)."
+  },
+  "A4": {
+    "stato": "falsa",
+    "dove": "src/prototipo/passero/archivio.py:646",
+    "nota": "Dai 16 anni sì (archivio.py:620, minori.ETA_MINIMA=16; SOGLIA_DIARIO=16 in minori.py:72). Ma un adulto senza la verifica di un terzo resta «in attesa» (invisibile) solo nel profilo pilota (archivio.py:646); in staging (demo_v2) non è fermo e minori.abbinabili (minori.py:202-203) non chiede la verifica: può comparire nelle proposte di altri. In più staging.esempio:63-64 ha i workflow Didit vuoti («La verifica non è ancora attiva»)."
+  },
+  "A5": {
+    "stato": "vera",
+    "dove": "src/prototipo/passero/voci.py:37",
+    "nota": "Cinque livelli per ogni voce e campo del profilo (voci.py:37). Eccezioni: art. 9 dei 16-17 e aspetto al più «Passeri» (voci.py:286-290); nome, cognome ed età verificati senza livelli, si rivelano a una persona per volta (identita.py:256-262)."
+  },
+  "A6": {
+    "stato": "falsa",
+    "dove": "src/prototipo/passero/proposte_aziende.py:201",
+    "nota": "Dati: nessun SDK pubblicitario o di analytics (mobile/package.json, pyproject.toml), nessuna cessione. Pubblicità: sì, le «Proposte di un'azienda abbonata» sono etichettate «Pubblicità · …» (proposte_aziende.py:201), rotte registrate in ogni profilo v2 (web/app.py:208); arrivano solo a chi accende il consenso, spento di partenza."
+  },
+  "A7": {
+    "stato": "vera",
+    "dove": "deploy/ambienti/staging.esempio:16",
+    "nota": "Staging solo su invito dell'operatore; profilo pilota che oggi non parte (pilota.esempio:7-8). «Poche» non è un tetto del codice (PILOTA_MAX_PERSONE di base 10.000)."
+  },
+  "A8": {
+    "stato": "vera",
+    "dove": "src/prototipo/passero/account/servizio.py:439",
+    "pubblicazione": "invito (deploy/ambienti/staging.esempio:16)",
+    "partenza": "aperta: il profilo pilota senza la variabile ISCRIZIONE (src/prototipo/passero/config.py:190) e deploy/ambienti/pilota.esempio:13; diventa invito se il lavoro 14 (D-HG) è unito",
+    "nota": "Con ISCRIZIONE=invito chi non ha un invito per la sua email non entra (_invito_valido dà None, servizio.py:439; email «Nerina per ora è solo su invito»). [I] L'invito è legato all'email: la persona non scrive nessun codice (l'iscrizione dell'app non ha il campo, mobile/src/schermate/Iscrizione.tsx:57; email d'invito «Iscriviti con questo indirizzo email», testi/it.json:5). Domanda per Niccolò sulla parola «codice»."
+  },
+  "B1": {
+    "stato": "falsa",
+    "dove": "src/prototipo/passero/proposte_aziende.py:205",
+    "nota": "Niente feed né post; ma un'azienda abbonata manda una proposta di prodotto a chi non la cerca («Non nasce da un tuo bisogno: l'azienda paga un abbonamento», con il consenso della persona)."
+  },
+  "B2": {
+    "stato": "non trovata",
+    "dove": "src/prototipo/passero/didit.py:898",
+    "nota": "C'è solo un KYB Didit «imprese» generico (didit.py:898); il controllo sul registro delle imprese dipende dal workflow sulla console di Didit, non dal codice. Associazioni nello stesso percorso (web/api_didit.py:219). In staging DIDIT_WORKFLOW_ID_IMPRESE è vuoto (staging.esempio:64)."
+  },
+  "B3": {
+    "stato": "falsa",
+    "dove": "src/prototipo/passero/aziende.py:141",
+    "nota": "Le «voci» di un'azienda sono i prodotti; il pannello /api/azienda/prodotti risponde solo alle 4 aziende del catalogo finto (e_azienda_demo, aziende.py:141; rotte in web/api2.py:1276-1320). Nessun prestito. L'app inglese li chiama «Products» (mobile/src/testi/en.json:859), non «Entries»."
+  },
+  "B4": {
+    "stato": "vera",
+    "dove": "src/prototipo/passero/web/api222.py:183",
+    "nota": "L'organizzatore di un evento può essere una persona dai 16 anni o un'organizzazione (eventi.py:3); POST /api/eventi/nuovo, chiamata anche dall'app (mobile/src/api/eventi.ts:155)."
+  },
+  "B5": {
+    "stato": "falsa",
+    "dove": "src/prototipo/passero/foglie.py:38",
+    "nota": "Su un prodotto «Ti interessa. All'azienda non arriva nulla.» I messaggi a un'organizzazione esistono (messaggi_org.py, POST /api/messaggi-org) ma non nascono da una Voce."
+  },
+  "B6": {
+    "stato": "vera",
+    "dove": "src/prototipo/passero/proposte_aziende.py:12",
+    "nota": "Nessuna cessione di dati o elenchi: l'azienda non sa a chi è arrivata la proposta né a quanti; dipendenze senza SDK di terzi (pyproject.toml, mobile/package.json)."
+  },
+  "B7": {
+    "stato": "falsa",
+    "dove": "src/prototipo/passero/proposte_aziende.py:205",
+    "nota": "L'abbonamento delle aziende (scaglioni di «proposte_mese», passero/config/abbonamento_aziende.yaml; rotte web/api222w.py:150-184) fa arrivare un prodotto a chi non lo cerca. L'ordinamento in sé non legge piani (proposte_aziende.py:13)."
+  },
+  "B8": {
+    "stato": "falsa",
+    "dove": "src/prototipo/passero/proposte_aziende.py:201",
+    "nota": "Come A6: «Pubblicità · Proposta di un'azienda abbonata», mostrata nei Prodotti dell'app (mobile/src/componenti/foglie/Prodotti.tsx)."
+  },
+  "B9": {
+    "stato": "vera",
+    "dove": "src/prototipo/passero/abbonamento.py:7",
+    "nota": "Nessun pagamento: attivazione dell'abbonamento simulata, «Prezzo da definire (demo)»; nessun Stripe né Play Billing (mobile/package.json). «L'ho comprato» riguarda un acquisto fuori dall'app, dal sito dell'azienda."
+  }
+}
