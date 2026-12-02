@@ -379,6 +379,8 @@ def main():
                 err(3, f"{p}: file mancante {v}")
             if k != "href":
                 continue
+            if p.startswith("sorgenti/") and tag == "link" and v.endswith(".css"):
+                continue        # le copie in sorgenti/ sono l'esportazione del prototipo: del <head> si legge altro
             u = urlparse(v)
             if u.scheme in ("mailto", "tel"):
                 continue
@@ -676,8 +678,8 @@ def main():
                            + ", ".join(f"{n} {s / 1024:.0f}" for n, s in parti_peso))
         if peso > LIMITE_HOME:
             err(14, f"{p}: peso {peso / 1024:.0f} KB > {LIMITE_HOME // 1024} KB")
-        if not any("720" in u for _, u in scelte) and not any("720" in s.get("srcset", "") for s in e.sorgenti_img):
-            err(14, f"{p}: nessuna scena a 720 px (immagini/scena/…-720.webp)")
+        if not any("/immagini/scena/" in u and "-720." in u for _, u in scelte):
+            err(14, f"{p}: nessuna scena a 720 px (/immagini/scena/…-720.webp)")
 
     # 15. collegamenti esterni
     ammessi = set()
