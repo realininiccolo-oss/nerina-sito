@@ -21,6 +21,8 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
     sulle immagini, collegamenti sottolineati, :focus-visible.
 14. Peso della home ≤ 350 KB (HTML, CSS, caratteri latini, immagini; la scena a 720 px).
 15. Collegamenti esterni solo mailto:, https://www.garanteprivacy.it e quelli già nei testi di @legale.
+16. Immagini e caratteri (lavoro 10, §A.5 e §9): le quattro scene WebP (720 ≤ 90 KB, 1320 ≤ 200 KB, ritaglio 4:5),
+    Piazzolla 400 e 600 (latin e latin-ext, woff2) con licenza OFL e fonti-v13.css locale con font-display: swap.
 """
 import html.parser
 import json
@@ -316,6 +318,26 @@ def candidati_srcset(valore):
 
 def testo_pagina(e):
     return normalizza("".join(e.corpo))
+
+
+def dimensioni_webp(dati):
+    """(larghezza, altezza) di un WebP (VP8, VP8L o VP8X), oppure None se il file non è un WebP."""
+    if dati[:4] != b"RIFF" or dati[8:12] != b"WEBP":
+        return None
+    tipo = dati[12:16]
+    if tipo == b"VP8X":
+        return (int.from_bytes(dati[24:27], "little") + 1, int.from_bytes(dati[27:30], "little") + 1)
+    if tipo == b"VP8 ":
+        return (int.from_bytes(dati[26:28], "little") & 0x3FFF, int.from_bytes(dati[28:30], "little") & 0x3FFF)
+    if tipo == b"VP8L":
+        b = int.from_bytes(dati[21:25], "little")
+        return ((b & 0x3FFF) + 1, ((b >> 14) & 0x3FFF) + 1)
+    return None
+
+
+SCENE = {720: 90 * 1024, 1320: 200 * 1024}
+PESI_FONTE = (400, 600)
+SOTTOINSIEMI_FONTE = ("latin", "latin-ext")
 
 
 class Errori:
@@ -715,6 +737,75 @@ def main():
                 continue
             err(15, f"{p}: collegamento esterno non ammesso {v}")
 
+    # 16. immagini e caratteri (lavoro 10)
+    for modo in ("chiaro", "scuro"):
+        for larg, massimo in SCENE.items():
+            rel = f"immagini/scena/passero-recanati-{modo}-{larg}.webp"
+            f = RADICE / rel
+            if not f.exists():
+                err(16, f"manca la scena {rel}")
+                continue
+            dati = f.read_bytes()
+            dim = dimensioni_webp(dati)
+            if dim is None:
+                err(16, f"{rel}: non è un WebP valido")
+                continue
+            if dim[0] != larg or dim[1] * 4 != larg * 5:
+                err(16, f"{rel}: misure {dim[0]}×{dim[1]}, attese {larg}×{larg * 5 // 4} (4:5)")
+            if len(dati) > massimo:
+                err(16, f"{rel}: {len(dati) / 1024:.0f} KB > {massimo // 1024} KB")
+            stampa_info.append(f"scena {rel}: {dim[0]}×{dim[1]}, {len(dati) / 1024:.1f} KB (limite {massimo // 1024})")
+    for peso in PESI_FONTE:
+        for sott in SOTTOINSIEMI_FONTE:
+            rel = f"fonti/piazzolla-{peso}-{sott}.woff2"
+            f = RADICE / rel
+            if not f.exists():
+                err(16, f"manca il carattere {rel}")
+            elif f.read_bytes()[:4] != b"wOF2":
+                err(16, f"{rel}: non è un woff2")
+    licenza = RADICE / "fonti" / "LICENZA-piazzolla.txt"
+    if not licenza.exists():
+        err(16, "manca fonti/LICENZA-piazzolla.txt")
+    else:
+        lic = licenza.read_text(encoding="utf-8")
+        if "SIL OPEN FONT LICENSE Version 1.1" not in lic or "Piazzolla Project Authors" not in lic:
+            err(16, "fonti/LICENZA-piazzolla.txt: manca il testo della SIL OFL 1.1 o il copyright")
+    css_fonti = RADICE / "fonti" / "fonti-v13.css"
+    if not css_fonti.exists():
+        err(16, "manca fonti/fonti-v13.css")
+    else:
+        css = css_fonti.read_text(encoding="utf-8")
+        blocchi = re.findall(r"@font-face\s*\{(.*?)\}", css, re.S)
+        visti = set()
+        for b in blocchi:
+            fam = re.search(r"font-family\s*:\s*['\"]?([^;'\"]+)", b)
+            pe = re.search(r"font-weight\s*:\s*(\d+)", b)
+            stile = re.search(r"font-style\s*:\s*(\w+)", b)
+            if not fam or fam.group(1).strip() != "Piazzolla":
+                err(16, "fonti-v13.css: un @font-face non è di Piazzolla")
+            if not pe or int(pe.group(1)) not in PESI_FONTE:
+                err(16, f"fonti-v13.css: peso non ammesso ({pe.group(1) if pe else 'assente'}); solo 400 e 600")
+            if stile and stile.group(1) != "normal":
+                err(16, "fonti-v13.css: niente corsivo")
+            if not re.search(r"font-display\s*:\s*swap", b):
+                err(16, "fonti-v13.css: manca font-display: swap")
+            if not re.search(r"unicode-range\s*:", b):
+                err(16, "fonti-v13.css: manca unicode-range")
+            urls = re.findall(r"url\(\s*['\"]?([^'\")]+)", b)
+            if len(urls) != 1 or not urls[0].startswith("/fonti/piazzolla-"):
+                err(16, f"fonti-v13.css: sorgente non locale o non unica {urls}")
+            for u in urls:
+                if not (RADICE / u.lstrip("/")).exists():
+                    err(16, f"fonti-v13.css: il file {u} non esiste")
+                m = re.match(r"/fonti/piazzolla-(\d+)-([a-z-]+)\.woff2$", u)
+                if m:
+                    visti.add((int(m.group(1)), m.group(2)))
+        atteso = {(w, s) for w in PESI_FONTE for s in SOTTOINSIEMI_FONTE}
+        if visti != atteso:
+            err(16, f"fonti-v13.css: @font-face trovati {sorted(visti)}, attesi {sorted(atteso)}")
+        if re.search(r"@import|https?://|fonts\.googleapis", css):
+            err(16, "fonti-v13.css: nessun @import e nessun indirizzo esterno")
+
     print("Pagine controllate:", len(pagine))
     print("Contrasti:")
     for r in righe_contrasto:
@@ -726,10 +817,10 @@ def main():
         print(f"\n{len(err.voci)} errori; controlli falliti: {', '.join(map(str, falliti))}")
         for n, m in err.voci:
             print(" -", m)
-        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 16)))
+        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 17)))
         return 1
-    print("\nTutti i controlli 1-15 superati.")
-    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 16)))
+    print("\nTutti i controlli 1-16 superati.")
+    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 17)))
     return 0
 
 
