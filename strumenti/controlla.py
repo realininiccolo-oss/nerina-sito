@@ -1,18 +1,26 @@
-"""Controlli prima della pubblicazione di nerina.eu (grafica v1, 18/11/2026).
+"""Controlli prima della pubblicazione di nerina.eu («sito semplice», spec §10, 1/12/2026).
 
-Uso: python3 strumenti/controlla.py   (dalla radice del repository). Esce con 1 se un controllo fallisce.
+Uso: uv run --no-project python -X utf8 strumenti/controlla.py   (dalla radice del repository). Esce con 1 se un
+controllo fallisce. Ogni errore è scritto con il numero del controllo fra parentesi quadre.
 1. Il nome del titolare compare solo in informativa e termini (it, en).
-2. Niente <script> salvo /sito.js e i blocchi di dati <script type="application/json"> (non si eseguono; devono essere
-   JSON valido e non contenere «</»), niente risorse (src, href di link) fuori da nerina.eu, niente @import o url() esterni nel CSS.
-3. Ogni link interno porta a un file esistente; ogni ancora esiste nella pagina d'arrivo.
-4. «Bozza» e noindex solo sulle pagine il cui <main> ha ancora un segnaposto «[?]» o «[da completare]» (e su tutte
-   quelle); in più noindex su 404.html. Le 10 pagine legali hanno il noindex del loro sorgente.
-5. Testo visibile di <main> delle 10 pagine legali uguale a sorgenti/legali/ (testo estratto, non HTML); ogni frase
-   del passo 4 c'è una volta sola.
-   Pagine delle funzioni e indice: nuove dal 18/11, nessun confronto. La pagina iniziale (it, en) è esclusa dal 18/11:
-   testi nuovi chiesti il 17/11 alle 23:57; per lei si controlla solo che abbia la riga di Nerina Devs.
-Le copie in sorgenti/legali/ sono pubblicate anch'esse: i controlli 1-4 valgono pure per loro.
-6. Contrasto ≥ 4,5:1 per testo e link nei due temi (valori letti da sito.css).
+2. Nessuna risorsa fuori da nerina.eu: zero <script>, zero <style>, zero style= in linea, nessun @import o url()
+   esterno nel CSS, nessun sito.js.
+3. Ogni collegamento interno, ogni immagine (src, srcset) e ogni ancora porta a qualcosa che esiste.
+4. noindex = quello di sorgenti/legali/ + 404.html + «Per le aziende» (se config.AZIENDE_NOINDEX); la home no.
+   Un segnaposto «[?]» o «[da completare]» in una pagina vuole il noindex.
+5. Testo visibile di <main> delle 10 pagine legali uguale a sorgenti/legali/ (salvo le frasi col nome); la home ha la
+   riga di Nerina Devs.
+6. Contrasto ≥ 4,5:1 per testo e link, chiaro e scuro (gettoni Recanati di strumenti/gettoni.py).
+7. Lingua e hreflang: <html lang>, hreflang it/en/x-default, il selettore porta alla pagina sorella.
+8. Parità it/en di home e «Per le aziende»: stessi blocchi, stesso ordine.
+9. Parole vietate del §5 nelle due pagine nuove (home, «Per le aziende»), it ed en.
+10. Ogni frase con sigla presente nelle pagine è `vera` in strumenti/affermazioni.json (frasi in strumenti/testi.py).
+11. §A.4: «Per le aziende» senza tabella né importi, con l'avviso B9, la frase del prezzo e l'etichetta Bozza/Draft.
+12. Con config.APP_WEB vuoto nessun href verso /accedi o /registrati; con PLAY_PUBBLICA False nessun href a Google Play.
+13. Struttura accessibile: un <h1>, titoli senza salti, «Vai al contenuto», <main id="contenuto">, alt, width e height
+    sulle immagini, collegamenti sottolineati, :focus-visible.
+14. Peso della home ≤ 350 KB (HTML, CSS, caratteri latini, immagini; la scena a 720 px).
+15. Collegamenti esterni solo mailto:, https://www.garanteprivacy.it e quelli già nei testi di @legale.
 """
 import html.parser
 import json
@@ -20,6 +28,11 @@ import pathlib
 import re
 import sys
 from urllib.parse import urlparse
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import config  # noqa: E402
+import gettoni  # noqa: E402
+import testi  # noqa: E402
 
 RADICE = pathlib.Path(__file__).resolve().parent.parent
 SORGENTI = "sorgenti/legali/"
@@ -29,11 +42,24 @@ PAGINE_LEGALI = [
     "informativa/index.html", "termini/index.html", "en/contact/index.html",
     "en/delete-account/index.html", "en/child-safety/index.html", "en/informativa/index.html", "en/terms/index.html",
 ]
+HOME = ["index.html", "en/index.html"]
+AZIENDE = ["aziende/index.html", "en/business/index.html"]
+NUOVE = HOME + AZIENDE
+# La pagina sorella di ogni pagina (it ↔ en).
+SORELLA = {"index.html": "en/index.html", "aziende/index.html": "en/business/index.html",
+           "contatti/index.html": "en/contact/index.html", "elimina-account/index.html": "en/delete-account/index.html",
+           "sicurezza-minori/index.html": "en/child-safety/index.html", "informativa/index.html": "en/informativa/index.html",
+           "termini/index.html": "en/terms/index.html"}
+SORELLA.update({v: k for k, v in list(SORELLA.items())})
 CON_NOME = {s + p for p in ("informativa/index.html", "termini/index.html", "en/informativa/index.html",
                             "en/terms/index.html") for s in ("", SORGENTI)}
 SEGNAPOSTO = ("[?]", "[da completare]")
 BLOCCHI = {"p", "li", "h1", "h2", "h3", "h4", "td", "th", "tr", "div", "section", "nav", "ul", "ol", "table",
            "main", "header", "footer", "thead", "tbody", "br"}
+# I tag che contano per la parità it/en (controllo 8).
+TAG_STRUTTURA = {"h1", "h2", "h3", "h4", "p", "ul", "ol", "li", "table", "section", "picture", "img", "a", "nav",
+                 "details", "summary", "form"}
+LIMITE_HOME = 350 * 1024
 
 ED_IT = ("Nerina è pubblicata con il nome Nerina Devs. Chi è il titolare del trattamento è scritto nell'informativa.")
 ED_EN = "Nerina is published under the name Nerina Devs. The data controller is named in the privacy policy."
@@ -53,15 +79,32 @@ ATTESI = {
     "termini/index.html": ["(vedi l'Informativa)."],
 }
 
-# Coppie testo/sfondo usate in sito.css (variabili). Tutte devono stare ≥ 4,5:1 nei due temi.
+# Coppie testo/sfondo del tema Recanati. Tutte devono stare ≥ 4,5:1 nei due modi.
 COPPIE = [
-    ("inchiostro", "carta", "testo e titoli"), ("inchiostro", "carta-alta", "schede, indice"),
-    ("inchiostro", "carta-bassa", "intestazioni delle tabelle, lingua"), ("inchiostro-2", "carta", "testo"),
-    ("inchiostro-2", "carta-alta", "schede"), ("inchiostro-2", "carta-bassa", "lingua non scelta"),
-    ("inchiostro-3", "carta", "note"), ("inchiostro-3", "carta-alta", "note nelle schede"),
-    ("primario-testo", "carta", "link e nomi delle sezioni"), ("primario-testo", "carta-alta", "contesti degli username"),
-    ("carta", "inchiostro", "bottoni e scelte"), ("inchiostro", "ambra-tenue", "riquadro Bozza"),
-    ("inchiostro-3", "carta-bassa", "tacche e note"), ("primario-testo", "carta-bassa", "icone delle schede"),
+    ("inchiostro", "carta", "testo e titoli"), ("inchiostro", "carta-alta", "indice"),
+    ("inchiostro", "carta-bassa", "intestazioni delle tabelle"), ("inchiostro-2", "carta", "testo"),
+    ("inchiostro-2", "carta-alta", "testo nell'indice"), ("inchiostro-2", "carta-bassa", "lingua non scelta"),
+    ("inchiostro-3", "carta", "note"), ("inchiostro-3", "carta-alta", "note nell'indice"),
+    ("primario-testo", "carta", "collegamenti"), ("primario-testo", "carta-alta", "collegamenti nell'indice"),
+    ("carta", "inchiostro", "testo su fondo scuro"), ("inchiostro", "ambra-tenue", "riquadro Bozza"),
+    ("inchiostro-3", "carta-bassa", "note nelle tabelle"), ("primario-testo", "carta-bassa", "collegamenti nelle tabelle"),
+]
+
+# §5 delle specifiche: parole vietate nel testo visibile delle due pagine nuove. «parole» = parole intere,
+# «radici» = sottostringhe, tutto senza maiuscole.
+VIETATE_PAROLE = ["cv", "job", "hire", "love", "best", "match", "smart"]
+VIETATE_RADICI = [
+    # D-FM
+    "lavoro", "lavori", "assun", "candidat", "curriculum", "colloqui", "hiring", "recruit", "career", "résumé",
+    # D-ET
+    "partner", "relazion", "incontri", "dating", "amore",
+    # grido AI
+    "rivoluzion", "potenziat", "intelligente", "ai-powered", "powered by", "futuro", "future", "magic", "magia",
+    # promesse
+    "garant", "guarantee", "sicuro al 100", "anonim", "anonymous", "gratis per sempre", "free forever", "migliore",
+    "n. 1", "#1",
+    # slogan bocciati
+    "persone vere, vicino a te", "nessun feed da scorrere", "il social network che unisce le persone",
 ]
 
 
@@ -70,31 +113,76 @@ class Estrattore(html.parser.HTMLParser):
         super().__init__(convert_charrefs=True)
         self.dentro_main = 0
         self.svg = 0
-        self.testo = []
+        self.testo = []          # testo di <main>
+        self.corpo = []          # testo visibile di tutta la pagina (body, senza svg)
         self.ids = set()
-        self.link = []      # (tag, attributo, valore)
-        self.script = False
-        self.script_inline = False
+        self.link = []           # (tag, attributo, valore)
+        self.n_script = 0
+        self.n_style = 0         # <style> e attributi style=
         self.in_json = False
-        self.json = []          # contenuto dei blocchi <script type="application/json">
+        self.json = []
         self.noindex = False
         self.bozza = False
+        self.lang = None
+        self.titolo = ""
+        self.in_titolo = False
+        self.descrizione = ""
+        self.alternate = []      # (hreflang, href) dei <link rel=alternate>
+        self.fogli = []          # href dei fogli di stile
+        self.icone = []          # href delle icone
+        self.titoli = []         # (livello, testo)
+        self._titolo_corrente = None
+        self._dopo_titolo = None
+        self.dopo_titolo = {}    # indice del titolo -> primo testo che lo segue
+        self.immagini = []       # attributi di ogni <img>
+        self.sorgenti_img = []   # attributi di ogni <source>
+        self.picture = 0
+        self.main_id = None
+        self.main_tag = []       # tag di struttura dentro <main>
+        self.anchor = []         # (href, testo, hreflang)
+        self._a = None
+        self.lingua = []         # anchor dentro nav di lingua: (hreflang, href)
+        self._nav_lingua = 0
+        self.primo_link = None
+        self.in_body = False
+        self.nascosto = 0        # dentro script/style
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if "id" in a:
             self.ids.add(a["id"])
+        if "style" in a:
+            self.n_style += 1
+        if tag == "html":
+            self.lang = a.get("lang")
+        if tag == "body":
+            self.in_body = True
+        if tag == "title":
+            self.in_titolo = True
         if a.get("class") == "bozza-pagina":
             self.bozza = True
+        if tag == "style":
+            self.n_style += 1
+            self.nascosto += 1
         if tag == "script":
+            self.nascosto += 1
             if a.get("type") == "application/json" and "src" not in a:
                 self.in_json = True
                 self.json.append("")
-            else:
-                self.script = self.script or a.get("src") != "/sito.js" or a.get("type") not in (None, "text/javascript")
-            self.script_inline = True
-        if tag == "meta" and a.get("name") == "robots" and "noindex" in (a.get("content") or ""):
-            self.noindex = True
+            self.n_script += 1
+        if tag == "meta":
+            if a.get("name") == "robots" and "noindex" in (a.get("content") or ""):
+                self.noindex = True
+            if a.get("name") == "description":
+                self.descrizione = a.get("content") or ""
+        if tag == "link":
+            rel = (a.get("rel") or "").lower()
+            if rel == "alternate" and "hreflang" in a:
+                self.alternate.append((a["hreflang"], a.get("href", "")))
+            if rel == "stylesheet":
+                self.fogli.append(a.get("href", ""))
+            if "icon" in rel:
+                self.icone.append(a.get("href", ""))
         for k in ("src", "href", "srcset", "poster", "data"):
             if k in a:
                 self.link.append((tag, k, a[k]))
@@ -102,16 +190,53 @@ class Estrattore(html.parser.HTMLParser):
             self.svg += 1
         if tag == "main":
             self.dentro_main += 1
+            self.main_id = a.get("id")
+        if tag == "picture":
+            self.picture += 1
+        if tag == "img":
+            self.immagini.append(a)
+        if tag == "source":
+            self.sorgenti_img.append(a)
+        if tag == "nav" and any(s in (a.get("aria-label") or "") for s in ("Lingua", "Language")):
+            self._nav_lingua += 1
+        if tag == "a":
+            self._a = [a.get("href", ""), "", a.get("hreflang")]
+            if self.in_body and self.primo_link is None:
+                self.primo_link = a.get("href", "")
+            if self._nav_lingua and "hreflang" in a:
+                self.lingua.append((a["hreflang"], a.get("href", "")))
+        if re.fullmatch(r"h[1-6]", tag):
+            self._titolo_corrente = [int(tag[1]), ""]
+        if self.dentro_main and tag in TAG_STRUTTURA:
+            self.main_tag.append(tag)
         if self.dentro_main and tag in BLOCCHI:
             self.testo.append(" ")
+        if self.in_body and tag in BLOCCHI:
+            self.corpo.append(" ")
 
     def handle_endtag(self, tag):
-        if tag == "script":
+        if tag == "title":
+            self.in_titolo = False
+        if tag in ("script", "style"):
+            self.nascosto -= 1
             self.in_json = False
         if tag == "svg":
             self.svg -= 1
+        if tag == "picture":
+            self.picture -= 1
+        if tag == "nav" and self._nav_lingua:
+            self._nav_lingua -= 1
+        if tag == "a" and self._a:
+            self.anchor.append(tuple(self._a))
+            self._a = None
+        if re.fullmatch(r"h[1-6]", tag) and self._titolo_corrente:
+            self.titoli.append((self._titolo_corrente[0], " ".join(self._titolo_corrente[1].split())))
+            self._dopo_titolo = len(self.titoli) - 1
+            self._titolo_corrente = None
         if self.dentro_main and tag in BLOCCHI:
             self.testo.append(" ")
+        if self.in_body and tag in BLOCCHI:
+            self.corpo.append(" ")
         if tag == "main":
             self.dentro_main -= 1
 
@@ -119,8 +244,21 @@ class Estrattore(html.parser.HTMLParser):
         if self.in_json:
             self.json[-1] += d
             return
-        if self.dentro_main and not self.svg:
+        if self.in_titolo:
+            self.titolo += d
+        if self.nascosto or self.svg:
+            return
+        if self._titolo_corrente is not None:
+            self._titolo_corrente[1] += d
+        if self._a is not None:
+            self._a[1] += d
+        if self._dopo_titolo is not None and d.strip():
+            self.dopo_titolo[self._dopo_titolo] = " ".join(d.split())
+            self._dopo_titolo = None
+        if self.dentro_main:
             self.testo.append(d)
+        if self.in_body:
+            self.corpo.append(d)
 
 
 def leggi(testo):
@@ -130,8 +268,9 @@ def leggi(testo):
 
 
 def normalizza(t):
+    t = t.replace("’", "'").replace("‘", "'")
     t = re.sub(r"\s+", " ", t).strip()
-    t = re.sub(r" · ", " ", t)       # i separatori «·» tra i link della vecchia home diventano schede
+    t = re.sub(r" · ", " ", t)
     return t
 
 
@@ -154,56 +293,90 @@ def file_di(percorso):
     return f / "index.html" if f.is_dir() else f
 
 
+def url_di(p):
+    """Indirizzo di una pagina dal suo file: 'en/business/index.html' → '/en/business/'."""
+    return "/" + p.removesuffix("index.html")
+
+
+def solo_percorso(href):
+    u = urlparse(href)
+    return u.path if u.netloc in ("", "nerina.eu", "www.nerina.eu") else href
+
+
+def candidati_srcset(valore):
+    """[(url, larghezza o None)] da un attributo srcset."""
+    r = []
+    for voce in valore.split(","):
+        parti = voce.split()
+        if parti:
+            larg = int(parti[1][:-1]) if len(parti) > 1 and re.fullmatch(r"\d+w", parti[1]) else None
+            r.append((parti[0], larg))
+    return r
+
+
+def testo_pagina(e):
+    return normalizza("".join(e.corpo))
+
+
+class Errori:
+    def __init__(self):
+        self.voci = []
+
+    def __call__(self, n, messaggio):
+        self.voci.append((n, f"[{n}] {messaggio}"))
+
+
 def main():
-    errori = []
+    err = Errori()
     pagine = sorted(p.relative_to(RADICE).as_posix() for p in RADICE.rglob("*.html") if ".git" not in p.parts)
     analisi = {p: leggi((RADICE / p).read_text(encoding="utf-8")) for p in pagine}
+    pubblicate = [p for p in pagine if not p.startswith("sorgenti/")]
+    stampa_info = []
 
     # 1. nome
     for p in pagine:
         if NOME.search((RADICE / p).read_text(encoding="utf-8")) and p not in CON_NOME:
-            errori.append(f"[1] nome presente in {p}")
+            err(1, f"nome presente in {p}")
     for p in CON_NOME:
-        if not NOME.search((RADICE / p).read_text(encoding="utf-8")):
-            errori.append(f"[1] nome assente in {p} (deve restare: art. 13 GDPR)")
+        if p not in analisi or not NOME.search((RADICE / p).read_text(encoding="utf-8")):
+            err(1, f"nome assente in {p} (deve restare: art. 13 GDPR)")
 
-    # 2. script e risorse esterne
+    # 2. nessuno script, nessuno stile in linea, nessuna risorsa esterna
     for p, e in analisi.items():
-        if e.script:
-            errori.append(f"[2] script diverso da /sito.js in {p}")
+        if e.n_script:
+            err(2, f"<script> in {p}")
+        if e.n_style:
+            err(2, f"<style> o style= in {p}")
         for tag, k, v in e.link:
+            if k == "srcset":
+                continue
             u = urlparse(v)
             esterno = u.scheme in ("http", "https", "") and u.netloc not in ("", "nerina.eu", "www.nerina.eu")
             if tag == "a":
-                continue   # i link testuali verso altri siti sono ammessi
+                continue   # i collegamenti testuali verso altri siti sono ammessi (controllo 15)
             if esterno or u.scheme not in ("", "http", "https", "data"):
-                errori.append(f"[2] risorsa esterna in {p}: <{tag} {k}={v}>")
+                err(2, f"risorsa esterna in {p}: <{tag} {k}={v}>")
             elif u.netloc in ("nerina.eu", "www.nerina.eu") and tag != "link":
-                errori.append(f"[2] risorsa assoluta in {p}: {v}")
-        for blocco in e.json:
-            try:
-                json.loads(blocco)
-            except ValueError as err:
-                errori.append(f"[2] {p}: blocco JSON non valido ({err})")
-    js = (RADICE / "sito.js").read_text(encoding="utf-8")
-    for vietato in ("fetch(", "XMLHttpRequest", "document.cookie", "sendBeacon", "WebSocket", "http://", "https://",
-                    "import(", "eval(", "innerHTML"):
-        if vietato in js:
-            errori.append(f"[2] sito.js contiene {vietato}")
+                err(2, f"risorsa assoluta in {p}: {v}")
+    if (RADICE / "sito.js").exists():
+        err(2, "sito.js c'è ancora: il sito non ha JavaScript")
     for css in RADICE.rglob("*.css"):
+        if ".git" in css.parts:
+            continue
         t = css.read_text(encoding="utf-8")
         for m in re.finditer(r"@import|url\(\s*['\"]?(https?:)?//", t):
-            errori.append(f"[2] {css.relative_to(RADICE)}: {m.group(0)} esterno")
+            err(2, f"{css.relative_to(RADICE)}: {m.group(0)} esterno")
 
-    for p, e in analisi.items():
-        if p.startswith("en/") and any(v.endswith("-it.webp") for _, _, v in e.link + [("", "", x) for x in re.findall(r'src="([^"]+)"', (RADICE / p).read_text(encoding="utf-8"))]):
-            errori.append(f"[2] {p}: schermata in italiano nella pagina inglese")
-
-    # 3. link interni e ancore; ogni immagine o script locale esiste
+    # 3. collegamenti interni, immagini e ancore
     for p, e in analisi.items():
         for tag, k, v in e.link:
+            if k == "srcset":
+                for url, _ in candidati_srcset(v):
+                    if url.startswith("/") and not (RADICE / url.lstrip("/").split("?")[0]).exists():
+                        err(3, f"{p}: file mancante {url}")
+                continue
             if k == "src" and v.startswith("/") and not (RADICE / v.lstrip("/").split("?")[0]).exists():
-                errori.append(f"[3] {p}: file mancante {v}")
+                err(3, f"{p}: file mancante {v}")
             if k != "href":
                 continue
             u = urlparse(v)
@@ -216,77 +389,331 @@ def main():
             else:
                 dest = RADICE / p
             if not dest.exists():
-                errori.append(f"[3] {p}: link rotto {v}")
+                err(3, f"{p}: collegamento rotto {v}")
                 continue
             if u.fragment and dest.suffix == ".html":
                 ids = analisi.get(dest.relative_to(RADICE).as_posix()) or leggi(dest.read_text(encoding="utf-8"))
                 if u.fragment not in ids.ids:
-                    errori.append(f"[3] {p}: ancora mancante {v}")
+                    err(3, f"{p}: ancora mancante {v}")
 
-    # 4. «Bozza» e noindex
+    # 4. noindex = sorgenti legali + 404 + «Per le aziende»
     for p in PAGINE_LEGALI:
         for q in (p, SORGENTI + p):
             if q not in analisi:
-                errori.append(f"[4] manca {q}")
+                err(4, f"manca {q}")
+    atteso_noindex = {p for p in PAGINE_LEGALI if SORGENTI + p in analisi and analisi[SORGENTI + p].noindex}
+    atteso_noindex.add("404.html")
+    if config.AZIENDE_NOINDEX:
+        atteso_noindex.update(AZIENDE)
+    for p in pubblicate:
+        if analisi[p].noindex != (p in atteso_noindex):
+            err(4, f"{p}: noindex={analisi[p].noindex}, atteso {p in atteso_noindex}")
     for p, e in analisi.items():
-        if p == "404.html":
-            continue
-        testo = normalizza("".join(e.testo))
-        segnaposto = any(s in testo for s in SEGNAPOSTO)
-        if e.noindex != segnaposto:
-            errori.append(f"[4] {p}: segnaposto={segnaposto} ma noindex={e.noindex}")
-        if e.bozza != segnaposto:
-            errori.append(f"[4] {p}: segnaposto={segnaposto} ma riquadro Bozza={e.bozza}")
-    for p in PAGINE_LEGALI:
-        s = SORGENTI + p
-        if p in analisi and s in analisi and analisi[p].noindex != analisi[s].noindex:
-            errori.append(f"[4] {p}: noindex diverso dal sorgente")
-    if not analisi["404.html"].noindex:
-        errori.append("[4] 404.html senza noindex")
+        if p != "404.html" and any(s in normalizza("".join(e.testo)) for s in SEGNAPOSTO) and not e.noindex:
+            err(4, f"{p}: ha un segnaposto ma non il noindex")
+    if "404.html" not in analisi:
+        err(4, "manca 404.html")
 
     # 5. testo visibile
     for p, riga in (("index.html", ED_IT), ("en/index.html", ED_EN)):
-        if riga not in normalizza("".join(analisi[p].testo)):
-            errori.append(f"[5] {p}: manca la riga «{riga[:40]}…»")
+        if p not in analisi:
+            err(5, f"manca {p}")
+        elif riga not in testo_pagina(analisi[p]):
+            err(5, f"{p}: manca la riga «{riga[:40]}…»")
     for p in PAGINE_LEGALI:
         if p not in analisi or SORGENTI + p not in analisi:
             continue                                    # già segnalato dal controllo 4
         prima = normalizza("".join(analisi[SORGENTI + p].testo))
         for frase in ATTESI.get(p, []):
             if prima.count(frase) != 1:
-                errori.append(f"[5] {SORGENTI}{p}: frase attesa trovata {prima.count(frase)} volte: {frase[:60]}…")
+                err(5, f"{SORGENTI}{p}: frase attesa trovata {prima.count(frase)} volte: {frase[:60]}…")
         ora = normalizza("".join(analisi[p].testo))
         if prima != ora:
             i = next((k for k in range(min(len(prima), len(ora))) if prima[k] != ora[k]), min(len(prima), len(ora)))
-            errori.append(f"[5] {p}: testo diverso dal carattere {i}: sorgente «…{prima[max(0,i-40):i+60]}» "
-                          f"pagina «…{ora[max(0,i-40):i+60]}»")
+            err(5, f"{p}: testo diverso dal carattere {i}: sorgente «…{prima[max(0,i-40):i+60]}» "
+                   f"pagina «…{ora[max(0,i-40):i+60]}»")
 
-    # 6. contrasto, su tutti i temi (strumenti/temi.py)
-    sys.path.insert(0, str(pathlib.Path(__file__).parent))
-    import temi
+    # 6. contrasto (gettoni Recanati)
     righe_contrasto = []
-    for nome, t in temi.TEMI.items():
-        for modo in ("chiaro", "scuro"):
-            tema = {k.replace("_", "-"): v for k, v in t[modo].items()}
-            for fg, bg, uso in COPPIE:
-                r = contrasto(tema[fg], tema[bg])
-                righe_contrasto.append(f"{nome:8} {modo:6} {fg} su {bg} ({uso}): {r:.2f}")
-                if r < 4.5:
-                    errori.append(f"[6] {nome} {modo}: {fg} {tema[fg]} su {bg} {tema[bg]} = {r:.2f} < 4,5 ({uso})")
-            r = contrasto(tema["ambra-testo"], tema["carta"])
-            if r < 3:
-                errori.append(f"[6] {nome} {modo}: anello di focus {r:.2f} < 3")
+    for modo in ("chiaro", "scuro"):
+        tema = {k.replace("_", "-"): v for k, v in gettoni.RECANATI[modo].items()}
+        for fg, bg, uso in COPPIE:
+            r = contrasto(tema[fg], tema[bg])
+            righe_contrasto.append(f"recanati {modo:6} {fg} su {bg} ({uso}): {r:.2f}")
+            if r < 4.5:
+                err(6, f"recanati {modo}: {fg} {tema[fg]} su {bg} {tema[bg]} = {r:.2f} < 4,5 ({uso})")
+        r = contrasto(tema["ambra-testo"], tema["carta"])
+        if r < 3:
+            err(6, f"recanati {modo}: anello di focus {r:.2f} < 3")
+
+    # 7. lingua e hreflang
+    for p in pubblicate:
+        e = analisi[p]
+        atteso = "en" if p.startswith("en/") else "it"
+        if e.lang != atteso:
+            err(7, f"{p}: <html lang={e.lang}>, atteso {atteso}")
+        if p == "404.html":
+            continue
+        sorella = SORELLA.get(p)
+        if not sorella:
+            continue                                    # pagine che non hanno una sorella (v6: funzioni)
+        url_it = url_di(p if atteso == "it" else sorella)
+        url_en = url_di(sorella if atteso == "it" else p)
+        alt = {h: solo_percorso(href) for h, href in e.alternate}
+        for h, url in (("it", url_it), ("en", url_en), ("x-default", url_it)):
+            if alt.get(h) != url:
+                err(7, f"{p}: hreflang {h} = {alt.get(h)!r}, atteso {url!r}")
+        lingua = {h: solo_percorso(href) for h, href in e.lingua}
+        for h, url in (("it", url_it), ("en", url_en)):
+            if lingua.get(h) != url:
+                err(7, f"{p}: il selettore di lingua porta {h} a {lingua.get(h)!r}, atteso {url!r}")
+        if sorella not in analisi:
+            err(7, f"{p}: manca la pagina sorella {sorella}")
+    for p in NUOVE:
+        if p not in analisi:
+            err(7, f"manca la pagina {p}")
+
+    # 8. parità it/en delle due pagine nuove
+    for it, en in (("index.html", "en/index.html"), ("aziende/index.html", "en/business/index.html")):
+        if it not in analisi or en not in analisi:
+            err(8, f"manca {it if it not in analisi else en}")
+            continue
+        a, b = analisi[it], analisi[en]
+        if a.main_tag != b.main_tag:
+            i = next((k for k in range(min(len(a.main_tag), len(b.main_tag))) if a.main_tag[k] != b.main_tag[k]),
+                     min(len(a.main_tag), len(b.main_tag)))
+            err(8, f"{it} e {en}: blocchi diversi dal n. {i} ({a.main_tag[i:i+3]} contro {b.main_tag[i:i+3]})")
+        if [l for l, _ in a.titoli] != [l for l, _ in b.titoli]:
+            err(8, f"{it} e {en}: livelli dei titoli diversi")
+
+    # 9. parole vietate
+    for p in NUOVE:
+        if p not in analisi:
+            err(9, f"manca la pagina {p}")
+            continue
+        e = analisi[p]
+        t = (testo_pagina(e) + " " + normalizza(e.titolo) + " " + normalizza(e.descrizione) + " "
+             + " ".join(i.get("alt", "") for i in e.immagini)).lower()
+        for w in VIETATE_PAROLE:
+            if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", t):
+                err(9, f"{p}: parola vietata «{w}»")
+        for r in VIETATE_RADICI:
+            if r in t:
+                err(9, f"{p}: parola vietata «{r}»")
+        if "!" in t:
+            err(9, f"{p}: punto esclamativo")
+        ia = "artificial intelligence" if p.startswith("en/") else "intelligenza artificiale"
+        if testo_pagina(e).lower().count(ia) > 1:
+            err(9, f"{p}: «{ia}» più di una volta")
+
+    # 10. frasi con sigla e affermazioni.json
+    aff_file = RADICE / "strumenti" / "affermazioni.json"
+    aff = {}
+    if not aff_file.exists():
+        err(10, "manca strumenti/affermazioni.json (lo scrive il lavoro 09)")
+    else:
+        try:
+            aff = json.loads(aff_file.read_text(encoding="utf-8"))
+        except ValueError as ex:
+            err(10, f"affermazioni.json non è JSON valido ({ex})")
+    sigle_tutte = sorted({s for sigle, _, _ in testi.FRASI_CON_SIGLA for s in sigle if s not in ("A3a", "A3b")}
+                         | {"A3a", "A3b"})
+    if aff:
+        for s in sigle_tutte:
+            stato = (aff.get(s) or {}).get("stato")
+            if stato not in ("vera", "falsa", "non trovata"):
+                err(10, f"affermazioni.json: la sigla {s} non c'è o ha uno stato non valido ({stato!r})")
+    variante_non_ammessa = "A3a" if not config.SENSALE else "A3b"
+    for p in NUOVE:
+        if p not in analisi:
+            err(10, f"manca la pagina {p}")
+            continue
+        t = testo_pagina(analisi[p])
+        lingua = 1 if p.startswith("en/") else 0
+        for sigle, it_, en_ in testi.FRASI_CON_SIGLA:
+            frase = normalizza((it_, en_)[lingua])
+            if frase not in t:
+                continue
+            if variante_non_ammessa in sigle:
+                err(10, f"{p}: la frase {variante_non_ammessa} non va bene con SENSALE={config.SENSALE}")
+            for s in sigle:
+                stato = (aff.get(s) or {}).get("stato")
+                if stato != "vera":
+                    err(10, f"{p}: frase con sigla {s} ma lo stato è {stato!r}: «{frase[:50]}…»")
+
+    # 11. «Per le aziende» senza tabella di prezzi (§A.4)
+    if config.PREZZI_AZIENDE != "personalizzato":
+        err(11, f"config.PREZZI_AZIENDE = {config.PREZZI_AZIENDE!r}: il controllo conosce solo «personalizzato»")
+    b9 = [f for s, i, en in testi.FRASI_CON_SIGLA for f in [(i, en)] if s == ("B9",)][0]
+    for p in AZIENDE:
+        if p not in analisi:
+            err(11, f"manca la pagina {p}")
+            continue
+        e, lingua = analisi[p], (1 if p.startswith("en/") else 0)
+        t = testo_pagina(e)
+        if normalizza(b9[lingua]) not in t:
+            err(11, f"{p}: manca l'avviso B9")
+        if normalizza(testi.PREZZO_PERSONALIZZATO[lingua]) not in t:
+            err(11, f"{p}: manca la frase del prezzo personalizzato")
+        if "€" in t or "€" in e.titolo or "€" in e.descrizione:
+            err(11, f"{p}: c'è un «€»")
+        if "table" in e.main_tag:
+            err(11, f"{p}: c'è una tabella")
+        titolo_prezzi, etichetta = ("Prezzi", "Bozza") if lingua == 0 else ("Prices", "Draft")
+        idx = [k for k, (lv, tx) in enumerate(e.titoli) if lv == 2 and tx.startswith(titolo_prezzi)]
+        if not idx:
+            err(11, f"{p}: manca il titolo «{titolo_prezzi}»")
+        else:
+            k = idx[0]
+            nel_titolo = etichetta in e.titoli[k][1].split()
+            subito_dopo = e.dopo_titolo.get(k) == etichetta
+            if not (nel_titolo or subito_dopo):
+                err(11, f"{p}: l'etichetta «{etichetta}» non è accanto al titolo «{titolo_prezzi}»")
+
+    # 12. niente accesso all'app e niente Google Play, se la configurazione lo vieta
+    senza_app = not config.APP_WEB
+    for p, e in analisi.items():
+        for tag, k, v in e.link:
+            if k != "href":
+                continue
+            if senza_app and re.search(r"(^|/)(accedi|registrati)(/|$|\?|#)", urlparse(v).path):
+                err(12, f"{p}: href verso l'app ({v}) con APP_WEB vuoto")
+            if not config.PLAY_PUBBLICA and "play.google.com" in v:
+                err(12, f"{p}: href a Google Play ({v}) con PLAY_PUBBLICA False")
+    if senza_app:
+        for p in HOME:
+            if p in analisi:
+                for href, tx, _ in analisi[p].anchor:
+                    if re.fullmatch(r"\s*(Iscriviti|Accedi|Sign up|Log in|Sign in|Register)\s*", tx):
+                        err(12, f"{p}: pulsante «{tx.strip()}» con APP_WEB vuoto")
+            else:
+                err(12, f"manca la pagina {p}")
+
+    # 13. struttura accessibile
+    for p in pubblicate:
+        e = analisi[p]
+        livelli = [lv for lv, _ in e.titoli]
+        if livelli.count(1) != 1:
+            err(13, f"{p}: {livelli.count(1)} titoli <h1>, atteso 1")
+        prec = 0
+        for lv, tx in e.titoli:
+            if lv > prec + 1:
+                err(13, f"{p}: salto di titolo h{prec} → h{lv} («{tx[:40]}»)")
+            prec = lv
+        if e.primo_link != "#contenuto":
+            err(13, f"{p}: il primo collegamento non è «Vai al contenuto» (#contenuto): {e.primo_link!r}")
+        if e.main_id != "contenuto":
+            err(13, f"{p}: <main> senza id=\"contenuto\" ({e.main_id!r})")
+        for img in e.immagini:
+            if "alt" not in img:
+                err(13, f"{p}: <img> senza alt ({img.get('src')})")
+            if not img.get("width") or not img.get("height"):
+                err(13, f"{p}: <img> senza width e height ({img.get('src')})")
+    css_sito = RADICE / "sito.css"
+    if not css_sito.exists():
+        err(13, "manca sito.css")
+    else:
+        css = css_sito.read_text(encoding="utf-8")
+        if ":focus-visible" not in css:
+            err(13, "sito.css: manca :focus-visible")
+        if not re.search(r"(^|[}\s,])a\s*(,|\{|:)", css) or not re.search(r"(^|[}\s,])a\s*\{[^}]*text-decoration", css):
+            err(13, "sito.css: nessuna regola per i collegamenti con text-decoration (devono essere sottolineati)")
+        for m in re.finditer(r"([^{}]+)\{([^}]*)\}", css):
+            if re.search(r"text-decoration\s*:\s*none", m.group(2)):
+                for sel in m.group(1).split(","):
+                    if re.fullmatch(r"\s*(main |footer |p |li )?a(:[a-z-]+)?\s*", sel.strip() + " "):
+                        err(13, f"sito.css: collegamenti senza sottolineatura ({sel.strip()})")
+
+    # 14. peso della home (scena a 720 px)
+    for p in HOME:
+        if p not in analisi:
+            err(14, f"manca la pagina {p}")
+            continue
+        e = analisi[p]
+        totale = (RADICE / p).stat().st_size
+        parti_peso = [("html", totale)]
+        css_letti = []
+        for href in e.fogli:
+            f = RADICE / href.lstrip("/") if href.startswith("/") else (RADICE / p).parent / href
+            if f.exists():
+                css_letti.append(f)
+                parti_peso.append((href, f.stat().st_size))
+        for f in css_letti:
+            for blocco in re.findall(r"@font-face\s*\{(.*?)\}", f.read_text(encoding="utf-8"), re.S):
+                rng = re.search(r"unicode-range\s*:\s*([^;]+)", blocco)
+                if rng and "U+0000" not in rng.group(1).upper():
+                    continue                            # latin-ext e altri: non servono a italiano e inglese
+                for u in re.findall(r"url\(\s*['\"]?([^'\")]+)", blocco):
+                    g = RADICE / u.lstrip("/") if u.startswith("/") else f.parent / u
+                    if g.exists():
+                        parti_peso.append((u, g.stat().st_size))
+        for href in e.icone:
+            g = RADICE / href.lstrip("/")
+            if g.exists():
+                parti_peso.append((href, g.stat().st_size))
+        # immagini: per ogni <picture>/<img> una sola scelta per modo (chiaro/scuro); si pesa il modo più pesante
+        per_modo = {"chiaro": 0, "scuro": 0}
+        scelte = []
+        for img in e.immagini:
+            src = img.get("src", "")
+            cand = candidati_srcset(img.get("srcset", ""))
+            scelta = next((u for u, w in cand if w == 720), src)
+            scelte.append(("chiaro", scelta))
+            if "-chiaro-" in scelta or "-chiaro-" in src:
+                scuro = next((u for s in e.sorgenti_img for u, w in candidati_srcset(s.get("srcset", ""))
+                              if w == 720 and "-scuro-" in u and u.replace("scuro", "chiaro") == scelta), None)
+                scelte.append(("scuro", scuro or scelta.replace("-chiaro-", "-scuro-")))
+            else:
+                scelte.append(("scuro", scelta))
+        for modo, u in scelte:
+            g = RADICE / u.lstrip("/")
+            if g.exists():
+                per_modo[modo] += g.stat().st_size
+        pesante = max(per_modo.values())
+        parti_peso.append(("immagini (il modo più pesante)", pesante))
+        peso = sum(s for _, s in parti_peso)
+        stampa_info.append(f"peso di {p}: {peso / 1024:.0f} KB (limite {LIMITE_HOME // 1024} KB) — "
+                           + ", ".join(f"{n} {s / 1024:.0f}" for n, s in parti_peso))
+        if peso > LIMITE_HOME:
+            err(14, f"{p}: peso {peso / 1024:.0f} KB > {LIMITE_HOME // 1024} KB")
+        if not any("720" in u for _, u in scelte) and not any("720" in s.get("srcset", "") for s in e.sorgenti_img):
+            err(14, f"{p}: nessuna scena a 720 px (immagini/scena/…-720.webp)")
+
+    # 15. collegamenti esterni
+    ammessi = set()
+    for p in PAGINE_LEGALI:
+        q = SORGENTI + p
+        if q in analisi:
+            for tag, k, v in analisi[q].link:
+                if tag == "a" and k == "href" and urlparse(v).scheme in ("http", "https") and \
+                        urlparse(v).netloc not in ("nerina.eu", "www.nerina.eu"):
+                    ammessi.add(v)
+    for p in pubblicate:
+        for tag, k, v in analisi[p].link:
+            if tag != "a" or k != "href":
+                continue
+            u = urlparse(v)
+            if u.scheme == "mailto" or not u.netloc or u.netloc in ("nerina.eu", "www.nerina.eu"):
+                continue
+            if v.startswith("https://www.garanteprivacy.it") or v in ammessi:
+                continue
+            err(15, f"{p}: collegamento esterno non ammesso {v}")
 
     print("Pagine controllate:", len(pagine))
     print("Contrasti:")
     for r in righe_contrasto:
         print("  ", r)
-    if errori:
-        print(f"\n{len(errori)} CONTROLLI FALLITI:")
-        for e in errori:
-            print(" -", e)
+    for r in stampa_info:
+        print(r)
+    falliti = sorted({n for n, _ in err.voci})
+    if err.voci:
+        print(f"\n{len(err.voci)} errori; controlli falliti: {', '.join(map(str, falliti))}")
+        for n, m in err.voci:
+            print(" -", m)
+        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 16)))
         return 1
-    print("\nTutti i controlli 1-6 superati.")
+    print("\nTutti i controlli 1-15 superati.")
+    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 16)))
     return 0
 
 
