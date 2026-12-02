@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://nerina.eu/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/"/>
+  </url>
+  <url>
+    <loc>https://nerina.eu/en/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/"/>
+  </url>
+  <url>
+    <loc>https://nerina.eu/informativa/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/informativa/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/informativa/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/informativa/"/>
+  </url>
+  <url>
+    <loc>https://nerina.eu/en/informativa/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/informativa/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/informativa/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/informativa/"/>
+  </url>
+  <url>
+    <loc>https://nerina.eu/termini/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/termini/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/terms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/termini/"/>
+  </url>
+  <url>
+    <loc>https://nerina.eu/en/terms/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/termini/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/terms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/termini/"/>
+  </url>
+</urlset>

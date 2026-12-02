@@ -69,6 +69,8 @@ main { padding-bottom: 2.5rem; }
 .aziende { margin-top: 1.5rem; }
 
 /* pagine di testo (legali) e 404 */
+.pagina-testo { line-height: 1.75; }
+.pagina-testo li { margin-bottom: .5rem; }
 .pagina-testo h1, .pagina-404 h1 { font-size: 1.75rem; margin: 1rem 0 .75rem; }
 .pagina-testo h2, .pagina-404 h2 { font-size: 1.25rem; margin: 2rem 0 .6rem; }
 .pagina-testo h3 { font-size: 1.0625rem; margin: 1.5rem 0 .5rem; }
@@ -77,6 +79,8 @@ main { padding-bottom: 2.5rem; }
 .bozza-pagina { background: var(--ambra-tenue); color: var(--inchiostro); padding: .75rem 1rem; margin: 1rem 0; }
 .indice { border-top: 1px solid var(--bordo); border-bottom: 1px solid var(--bordo); padding: .75rem 0 .25rem; margin: 1.25rem 0 1.5rem; }
 .indice-titolo { font-weight: 600; margin-bottom: .4rem; }
+.indice-generato ol { padding-left: 1.5rem; margin-bottom: .5rem; }
+.indice-generato li { margin-bottom: .25rem; line-height: 1.5; }
 .indice ul, .indice ol { margin-bottom: .5rem; }
 .tabella-pubblica { overflow-x: auto; margin: 0 0 1.25rem; }
 table { border-collapse: collapse; width: 100%; font-size: .9375rem; }

@@ -7,7 +7,8 @@ Le 10 pagine legali partono da sorgenti/legali/ (esportate dal prototipo: vedi s
 Ritorno e pulizia (lavoro 08): via home v6, pagine delle funzioni, temi, JavaScript, Literata e Atkinson.
 Lavoro 11: home it/en (testi in strumenti/testi.py, frasi non vere lasciate fuori secondo affermazioni.json), sito.css
 (gettoni.py + stile.css), testata e piè di pagina nuovi su home e 404. «Per le aziende» (lavoro 12: aziende/, en/business/, noindex, §A.4); il
-lavoro 13 porta le legali nella veste nuova (piè di pagina del §4.1).
+lavoro 13: le legali nella veste nuova (piè di pagina del §4.1, indice dei titoli, interlinea larga),
+sitemap.xml e robots.txt.
 Uso: uv run --no-project python -X utf8 strumenti/costruisci.py   (dalla radice del repository)
 """
 import html
@@ -115,14 +116,6 @@ def testata(lang, url_it, url_en, casa=False):
             f'{marchio}{selettore(lang, url_it, url_en)}\n</div></header>')
 
 
-def piede(lang, voci, url_it, url_en, attuale):
-    c = CHROME[lang]
-    li = "".join(
-        f'<li><a href="{h}"{" aria-current=\"page\"" if h == attuale else ""}>{t}</a></li>' for h, t in voci)
-    return (f'<footer class="piede"><div class="piede-in">\n'
-            f'<nav aria-label="{c["pagine"]}"><ul>{li}</ul></nav>\n{selettore(lang, url_it, url_en, "lingua lingua-piede")}\n</div></footer>')
-
-
 # Nessun JavaScript, nessun carattere da fuori: Piazzolla locale (lavoro 10) e il foglio di stile del sito (lavoro 11).
 RISORSE = '<link rel="stylesheet" href="/fonti/fonti-v13.css">\n<link rel="stylesheet" href="/sito.css">\n'
 
@@ -141,7 +134,7 @@ def e(testo):
 
 
 def piede_nuovo(lang, url_it, url_en, attuale):
-    """Piè di pagina del §4.1-4.2 (home e 404; le legali lo prendono col lavoro 13)."""
+    """Piè di pagina del §4.1-4.2: home, 404, «Per le aziende» e (lavoro 13) le dieci pagine legali."""
     k = 0 if lang == "it" else 1
     c = CHROME[lang]
     li = "".join(f'<li><a href="{h}"{" aria-current=\"page\"" if h == attuale else ""}>{e(t)}</a></li>'
@@ -243,7 +236,7 @@ def pagina_aziende(lang, aff):
 
 
 def documento(lang, testa, classe, corpo_html, url_it, url_en, voci, attuale, casa=False):
-    """voci = None: il piè di pagina nuovo del §4.1-4.2 (home, 404); altrimenti quello dei sorgenti legali."""
+    """`voci` non si usa più (lavoro 13): tutte le pagine hanno il piè di pagina nuovo del §4.1-4.2."""
     colori = (f'<meta name="theme-color" content="{g_gettoni.RECANATI["chiaro"]["carta"]}" '
               'media="(prefers-color-scheme: light)">\n'
               f'<meta name="theme-color" content="{g_gettoni.RECANATI["scuro"]["carta"]}" '
@@ -251,7 +244,7 @@ def documento(lang, testa, classe, corpo_html, url_it, url_en, voci, attuale, ca
     # via i fogli di stile dei caratteri e dei temi della v6 (fonti-v12.css, temi.css): restano solo quelli del sito
     testa = re.sub(r'<link rel="stylesheet" href="/(?:fonti|temi)[^"]*">\n', "", testa)
     testa = testa.replace('<link rel="stylesheet" href="/sito.css">\n', RISORSE)
-    fondo = piede_nuovo(lang, url_it, url_en, attuale) if voci is None else piede(lang, voci, url_it, url_en, attuale)
+    fondo = piede_nuovo(lang, url_it, url_en, attuale)
     return (f'<!doctype html>\n<html lang="{lang}">\n<head>\n{testa}{colori}</head>\n<body class="{classe}">\n'
             f"{testata(lang, url_it, url_en, casa)}\n<main id=\"contenuto\">\n{corpo_html.strip()}\n</main>\n"
             f"{fondo}\n</body>\n</html>\n")
@@ -269,6 +262,14 @@ def impagina(corpo, lang):
         corpo = re.sub(r"<ul>((?:<li><a href=\"#[^\"]+\">[^<]+</a></li>)+)</ul>",
                        lambda m: f'<nav class="indice" aria-label="{c["indice"]}"><ul>{m.group(1)}</ul></nav>',
                        corpo, count=1)
+    if 'class="indice"' not in corpo:
+        titoli = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', corpo, re.S)
+        if len(titoli) >= 8:   # pagina lunga (informativa, termini): indice dei titoli, prima del primo <h2>
+            voci = "".join(f'<li><a href="#{i}">{tx}</a></li>' for i, tx in titoli)
+            indice = (f'<nav class="indice indice-generato" aria-label="{c["indice"]}">'
+                      f'<p class="indice-titolo">{c["indice"]}</p><ol>{voci}</ol></nav>\n')
+            k = corpo.index("<h2 ")
+            corpo = corpo[:k] + indice + corpo[k:]
     corpo = corpo.replace('<div class="tabella-pubblica">',
                           f'<div class="tabella-pubblica" role="region" tabindex="0" aria-label="{c["tabella"]}">')
     return corpo
@@ -287,6 +288,29 @@ def pagina_404():
              '<p><a href="/en/">Go to the home page</a> · <a href="/en/contact/">Contact</a></p>\n</section>')
     # Lavoro 11: testata e piè di pagina nuovi (§4.1, §7).
     return documento("it", testa, "pagina-404", corpo, "/", "/en/", None, None)
+
+
+def scrivi_sitemap_robots():
+    """sitemap.xml: ogni pagina senza noindex, con la sorella (hreflang); robots.txt (§7). Una pagina è fuori se il suo
+    file ha <meta name="robots" content="noindex">: si legge dai file già scritti."""
+    coppie = [("/", "/en/"), ("/informativa/", "/en/informativa/"), ("/termini/", "/en/terms/"),
+              ("/contatti/", "/en/contact/"), ("/elimina-account/", "/en/delete-account/"),
+              ("/sicurezza-minori/", "/en/child-safety/"), ("/aziende/", "/en/business/")]
+    righe = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+    for it, en in coppie:
+        for url in (it, en):
+            f = RADICE / url.lstrip("/") / "index.html"
+            if 'name="robots" content="noindex"' in f.read_text(encoding="utf-8"):
+                continue
+            righe += ["  <url>", f"    <loc>https://nerina.eu{url}</loc>",
+                      f'    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu{it}"/>',
+                      f'    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu{en}"/>',
+                      f'    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu{it}"/>', "  </url>"]
+    righe.append("</urlset>")
+    (RADICE / "sitemap.xml").write_text("\n".join(righe) + "\n", encoding="utf-8", newline="\n")
+    (RADICE / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://nerina.eu/sitemap.xml\n",
+                                       encoding="utf-8", newline="\n")
 
 
 def main():
@@ -317,7 +341,8 @@ def main():
         print("scritta", p)
     (RADICE / "404.html").write_text(pagina_404(), encoding="utf-8")
     (RADICE / ".nojekyll").write_text("", encoding="utf-8")
-    print("scritte 404.html e .nojekyll")
+    scrivi_sitemap_robots()
+    print("scritte 404.html, .nojekyll, sitemap.xml e robots.txt")
 
 
 if __name__ == "__main__":

@@ -155,6 +155,7 @@ class Estrattore(html.parser.HTMLParser):
         self.primo_link = None
         self.in_body = False
         self.nascosto = 0        # dentro script/style
+        self.generato = 0        # dentro <nav class="indice-generato"> (lavoro 13: indice fatto dai titoli, non testo legale)
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -216,6 +217,8 @@ class Estrattore(html.parser.HTMLParser):
                 self.lingua.append((a["hreflang"], a.get("href", "")))
         if re.fullmatch(r"h[1-6]", tag):
             self._titolo_corrente = [int(tag[1]), ""]
+        if tag == "nav" and "indice-generato" in (a.get("class") or "").split():
+            self.generato += 1
         if self.dentro_main and tag in TAG_STRUTTURA:
             self.main_tag.append(tag)
         if self.dentro_main and tag in BLOCCHI:
@@ -235,6 +238,8 @@ class Estrattore(html.parser.HTMLParser):
             self.picture -= 1
         if tag == "nav" and self._nav_lingua:
             self._nav_lingua -= 1
+        if tag == "nav" and self.generato:
+            self.generato -= 1
         if tag == "a" and self._a:
             self.anchor.append(tuple(self._a))
             self._a = None
@@ -264,7 +269,7 @@ class Estrattore(html.parser.HTMLParser):
         if self._dopo_titolo is not None and d.strip():
             self.dopo_titolo[self._dopo_titolo] = " ".join(d.split())
             self._dopo_titolo = None
-        if self.dentro_main:
+        if self.dentro_main and not self.generato:
             self.testo.append(d)
         if self.in_body:
             self.corpo.append(d)
@@ -1011,6 +1016,106 @@ def main():
             if x in seq:
                 err(18, f"{p}: c'è «{x[:60]}», che deve uscire (frase non vera)")
 
+    # 19. pagine legali nella veste nuova, sitemap.xml e robots.txt (lavoro 13, §7, §8.1, §10)
+    lunghe = ["informativa/index.html", "termini/index.html", "en/informativa/index.html", "en/terms/index.html"]
+    for p in PAGINE_LEGALI:
+        if p not in analisi:
+            continue
+        lg = 1 if p.startswith("en/") else 0
+        t = (RADICE / p).read_text(encoding="utf-8")
+        e = analisi[p]
+        c = re.search(r'<footer class="piede">(.*?)</footer>', t, re.S)
+        if not c:
+            err(19, f"{p}: manca il piè di pagina")
+            continue
+        piede = c.group(1)
+        nav_piede = re.search(r'<nav aria-label="[^"]+"><ul>(.*?)</ul></nav>', piede, re.S)
+        voci = re.findall(r'<li><a href="([^"]+)"[^>]*>([^<]+)</a></li>', nav_piede.group(1)) if nav_piede else []
+        attese = [(h, html.escape(x, quote=True)) for h, x in testi.PIEDE["voci"][lg]]
+        if voci != attese:
+            err(19, f"{p}: voci del piè di pagina {[h for h, _ in voci]}, attese {[h for h, _ in attese]}")
+        prima, link, href, dopo = testi.PIEDE["editore"][lg]
+        riga = (f'<p class="editore">{html.escape(prima, quote=True)}<a href="{href}">{html.escape(link, quote=True)}</a>'
+                f'{html.escape(dopo, quote=True)}</p>')
+        if riga not in piede:
+            err(19, f"{p}: nel piè di pagina manca la riga dell'editore (§4.1)")
+        luogo, posta, pec = testi.PIEDE["indirizzo"][lg]
+        riga = (f'<p class="indirizzo">{html.escape(luogo, quote=True)} · <a href="mailto:{posta}">{posta}</a> · '
+                f'{html.escape(pec, quote=True)}</p>')
+        if riga not in piede:
+            err(19, f"{p}: nel piè di pagina manca la riga dell'indirizzo (§4.1)")
+        if e.primo_link != "#contenuto" or '<header class="testata">' not in t:
+            err(19, f"{p}: testata nuova mancante")
+        if f'class="marchio" href="{"/en/" if lg else "/"}"' not in t and f'href="{"/en/" if lg else "/"}" class="marchio"' not in t:
+            err(19, f"{p}: nella testata manca il marchio piccolo che porta alla home")
+        if f'href="{url_di(p)}" aria-current="page"' not in piede:
+            err(19, f"{p}: nel piè di pagina la voce della pagina non è segnata aria-current=page")
+        for m in re.finditer(r'<div class="tabella-pubblica"([^>]*)>', t):
+            if 'role="region"' not in m.group(1) or 'tabindex="0"' not in m.group(1) or "aria-label=" not in m.group(1):
+                err(19, f"{p}: tabella che scorre di lato senza role=region, tabindex=0 e aria-label")
+        if p in lunghe:
+            ind = re.search(r'<nav class="indice indice-generato" aria-label="([^"]+)">(.*?)</nav>', t, re.S)
+            h2 = re.findall(r'<h2 id="([^"]+)">', t)
+            if not ind:
+                err(19, f"{p}: pagina lunga senza indice (nav.indice-generato)")
+            else:
+                if ind.group(1) != ("On this page" if lg else "In questa pagina"):
+                    err(19, f"{p}: etichetta dell'indice «{ind.group(1)}»")
+                href_i = re.findall(r'<a href="#([^"]+)">', ind.group(2))
+                if href_i != h2:
+                    err(19, f"{p}: l'indice ha {len(href_i)} voci, i titoli <h2> con id sono {len(h2)}, o sono in altro ordine")
+                if t.find('class="indice indice-generato"') > t.find("<h2"):
+                    err(19, f"{p}: l'indice dev'essere prima del primo <h2>")
+    # sitemap.xml: ogni pagina senza noindex, una volta sola, con le sorelle (xhtml:link); nessuna pagina con noindex
+    sm = RADICE / "sitemap.xml"
+    if not sm.exists():
+        err(19, "manca sitemap.xml")
+    else:
+        import xml.etree.ElementTree as ET
+        radice = None
+        try:
+            radice = ET.fromstring(sm.read_bytes())
+        except ET.ParseError as x:
+            err(19, f"sitemap.xml non è XML valido: {x}")
+        if radice is not None:
+            ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9", "x": "http://www.w3.org/1999/xhtml"}
+            if radice.tag != "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset":
+                err(19, f"sitemap.xml: radice {radice.tag}")
+            locs = [u.findtext("s:loc", namespaces=ns) for u in radice.findall("s:url", ns)]
+            attese_loc = sorted("https://nerina.eu" + url_di(p) for p in pubblicate if not analisi[p].noindex)
+            if sorted(locs) != attese_loc:
+                err(19, f"sitemap.xml: indirizzi {sorted(locs)}, attesi {attese_loc} (solo le pagine senza noindex)")
+            if len(set(locs)) != len(locs):
+                err(19, "sitemap.xml: indirizzi ripetuti")
+            for u in radice.findall("s:url", ns):
+                loc = u.findtext("s:loc", namespaces=ns) or ""
+                alt = {a.get("hreflang"): a.get("href") for a in u.findall("x:link", ns)}
+                pag = loc.removeprefix("https://nerina.eu").lstrip("/") + "index.html"
+                if pag in SORELLA and pag in analisi:
+                    it_ = pag if not pag.startswith("en/") else SORELLA[pag]
+                    en_ = SORELLA[it_]
+                    voluto = {"it": "https://nerina.eu" + url_di(it_), "en": "https://nerina.eu" + url_di(en_),
+                              "x-default": "https://nerina.eu" + url_di(it_)}
+                    if alt != voluto:
+                        err(19, f"sitemap.xml: {loc} ha le alternative {alt}, volute {voluto}")
+    rb = RADICE / "robots.txt"
+    if not rb.exists():
+        err(19, "manca robots.txt")
+    else:
+        righe = [r.strip() for r in rb.read_text(encoding="utf-8").splitlines() if r.strip()]
+        if righe != ["User-agent: *", "Allow: /", "Sitemap: https://nerina.eu/sitemap.xml"]:
+            err(19, f"robots.txt: {righe}")
+    # sito.css: pagina lunga con interlinea larga; le tabelle scorrono di lato
+    if css_sito.exists():
+        css = css_sito.read_text(encoding="utf-8")
+        m = re.search(r"\.pagina-testo\s*\{[^}]*line-height:\s*([\d.]+)", css)
+        if not m or float(m.group(1)) < 1.7:
+            err(19, "sito.css: .pagina-testo senza line-height >= 1,7 (interlinea larga della pagina lunga)")
+        if not re.search(r"\.tabella-pubblica\s*\{[^}]*overflow-x:\s*auto", css):
+            err(19, "sito.css: .tabella-pubblica senza overflow-x: auto")
+        if ".indice-generato" not in css:
+            err(19, "sito.css: nessuna regola per .indice-generato")
+
     print("Pagine controllate:", len(pagine))
     print("Contrasti:")
     for r in righe_contrasto:
@@ -1022,10 +1127,10 @@ def main():
         print(f"\n{len(err.voci)} errori; controlli falliti: {', '.join(map(str, falliti))}")
         for n, m in err.voci:
             print(" -", m)
-        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 19)))
+        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 20)))
         return 1
-    print("\nTutti i controlli 1-18 superati.")
-    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 19)))
+    print("\nTutti i controlli 1-19 superati.")
+    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 20)))
     return 0
 
 
