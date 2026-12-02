@@ -68,6 +68,7 @@ main { padding-bottom: 2.5rem; }
 .pagina-testo h2, .pagina-404 h2 { font-size: 1.25rem; margin: 2rem 0 .6rem; }
 .pagina-testo h3 { font-size: 1.0625rem; margin: 1.5rem 0 .5rem; }
 .pagina-404 section + section { border-top: 1px solid var(--bordo); margin-top: 2rem; }
+.etichetta { font-size: .8125rem; font-weight: 600; border: 1px solid var(--inchiostro-2); padding: 0 .4rem; margin-left: .4rem; vertical-align: .1em; }
 .bozza-pagina { background: var(--ambra-tenue); color: var(--inchiostro); padding: .75rem 1rem; margin: 1rem 0; }
 .indice { border-top: 1px solid var(--bordo); border-bottom: 1px solid var(--bordo); padding: .75rem 0 .25rem; margin: 1.25rem 0 1.5rem; }
 .indice-titolo { font-weight: 600; margin-bottom: .4rem; }

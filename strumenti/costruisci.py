@@ -6,7 +6,7 @@ Le 10 pagine legali partono da sorgenti/legali/ (esportate dal prototipo: vedi s
 - rifà testata, piè di pagina e 404.
 Ritorno e pulizia (lavoro 08): via home v6, pagine delle funzioni, temi, JavaScript, Literata e Atkinson.
 Lavoro 11: home it/en (testi in strumenti/testi.py, frasi non vere lasciate fuori secondo affermazioni.json), sito.css
-(gettoni.py + stile.css), testata e piè di pagina nuovi su home e 404. «Per le aziende» la scrive il lavoro 12; il
+(gettoni.py + stile.css), testata e piè di pagina nuovi su home e 404. «Per le aziende» (lavoro 12: aziende/, en/business/, noindex, §A.4); il
 lavoro 13 porta le legali nella veste nuova (piè di pagina del §4.1).
 Uso: uv run --no-project python -X utf8 strumenti/costruisci.py   (dalla radice del repository)
 """
@@ -207,6 +207,41 @@ def pagina_casa(lang, aff):
                      casa=True)
 
 
+def pagina_aziende(lang, aff):
+    """«Per le aziende» it o en (§4.3-4.4, §A.4). Una voce con una sigla non `vera` in affermazioni.json esce; se di un
+    elenco non resta niente esce anche il suo titolo (§0: non si riscrive). Nessuna tabella, nessun importo."""
+    k = 0 if lang == "it" else 1
+    A = testi.AZIENDE
+    vera = lambda sigle: all((aff.get(s) or {}).get("stato") == "vera" for s in sigle)
+    url_it, url_en = "/aziende/", "/en/business/"
+    descr = " ".join(v[1 + k] for v in testi.DESCRIZIONE_AZIENDE if vera(v[0]))
+    robots = '<meta name="robots" content="noindex">\n' if config.AZIENDE_NOINDEX else ""
+    testa = ('<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+             '<meta name="color-scheme" content="light dark">\n'
+             f'<title>{e(A["titolo"][k])}</title>\n<meta name="description" content="{e(descr)}">\n{robots}'
+             f'<link rel="alternate" hreflang="it" href="https://nerina.eu{url_it}">\n'
+             f'<link rel="alternate" hreflang="en" href="https://nerina.eu{url_en}">\n'
+             f'<link rel="alternate" hreflang="x-default" href="https://nerina.eu{url_it}">\n'
+             '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="/sito.css">\n')
+    parti = [f"<h1>{e(A['h1'][k])}</h1>"]
+    ap = testi.frase_con_sigla(*A["apertura"])
+    if vera(ap[0]):
+        parti.append(f'<p class="apertura-aziende">{e(ap[1 + k])}</p>')
+    for titolo, voci in A["elenchi"]:
+        vive = [testi.frase_con_sigla(*s) for s in voci if vera(s)]
+        if vive:
+            li = "".join(f"<li>{e(v[1 + k])}</li>" for v in vive)
+            parti.append(f"<section><h2>{e(titolo[k])}</h2><ul>{li}</ul></section>")
+    b9 = testi.frase_con_sigla(*A["prezzi_sigle"])
+    parti.append(f'<section><h2>{e(A["prezzi_titolo"][k])} <span class="etichetta">{e(A["prezzi_etichetta"][k])}</span>'
+                 f'</h2><p>{e(b9[1 + k])}</p><p>{e(testi.PREZZO_PERSONALIZZATO[k])}</p></section>')
+    prima, collegamento, dopo = A["scrivici"][k]
+    parti.append(f'<section><h2>{e(A["scrivici_titolo"][k])}</h2><p>{e(prima)}'
+                 f'<a href="{A["scrivici_href"]}">{e(collegamento)}</a>{e(dopo)}</p></section>')
+    return documento(lang, testa, "pagina-testo pagina-aziende", "\n".join(parti), url_it, url_en, None,
+                     url_it if k == 0 else url_en)
+
+
 def documento(lang, testa, classe, corpo_html, url_it, url_en, voci, attuale, casa=False):
     """voci = None: il piè di pagina nuovo del §4.1-4.2 (home, 404); altrimenti quello dei sorgenti legali."""
     colori = (f'<meta name="theme-color" content="{g_gettoni.RECANATI["chiaro"]["carta"]}" '
@@ -275,6 +310,10 @@ def main():
     for lang, p in (("it", "index.html"), ("en", "en/index.html")):
         (RADICE / p).parent.mkdir(parents=True, exist_ok=True)
         (RADICE / p).write_text(pagina_casa(lang, aff), encoding="utf-8", newline="\n")
+        print("scritta", p)
+    for lang, p in (("it", "aziende/index.html"), ("en", "en/business/index.html")):
+        (RADICE / p).parent.mkdir(parents=True, exist_ok=True)
+        (RADICE / p).write_text(pagina_aziende(lang, aff), encoding="utf-8", newline="\n")
         print("scritta", p)
     (RADICE / "404.html").write_text(pagina_404(), encoding="utf-8")
     (RADICE / ".nojekyll").write_text("", encoding="utf-8")

@@ -69,7 +69,10 @@ FRASI_CON_SIGLA = [
     (("B5",),
      "Ricevere messaggi dalle persone a cui una tua Voce interessa.",
      "Receive messages from people who are interested in one of your Entries."),
-    (("B6", "A6"),
+    # [I lavoro 12] Era ("B6", "A6"): A6 è `falsa` per la pubblicità delle aziende abbonate, ma questa frase parla solo di
+    # dati ed elenchi, e il lavoro 09 l'ha trovata `vera` da sola (proposte_aziende.py:12). La sigla della pubblicità
+    # resta a B8 (che esce). Domanda per Niccolò nel rapporto del lavoro 12.
+    (("B6",),
      "Non vendiamo dati delle persone, né elenchi di contatti.",
      "We do not sell people's data, or contact lists."),
     (("B7",),
@@ -95,6 +98,18 @@ DESCRIZIONE_HOME = [
      "A place of verified people, with no advertising."),
 ]
 FRASI_CON_SIGLA += DESCRIZIONE_HOME
+
+# Lavoro 12: la descrizione (meta) di «Per le aziende», §4.3-4.4. La prima frase non afferma niente del codice; la
+# seconda («tutto gratuito nel pilota») è B9. Stanno anche in FRASI_CON_SIGLA per il controllo 10.
+DESCRIZIONE_AZIENDE = [
+    ((),
+     "Che cosa può fare su Nerina un'attività o un'associazione.",
+     "What a business or an association can do on Nerina."),
+    (("B9",),
+     "Nel pilota è tutto gratuito.",
+     "Everything is free during the pilot."),
+]
+FRASI_CON_SIGLA += [v for v in DESCRIZIONE_AZIENDE if v[0]]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -155,4 +170,31 @@ PIEDE = dict(
               "privacy policy", "/en/informativa/#who-processes-the-data", ".")),
     indirizzo=(("Erbusco (BS)", "support@nerina.eu", "PEC nerinanetwork@pec.it"),
                ("Erbusco (BS), Italy", "support@nerina.eu", "PEC nerinanetwork@pec.it")),
+)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# «Per le aziende» (lavoro 12): §4.3, §4.4 e §A.4, parola per parola. Le frasi con sigla si prendono da FRASI_CON_SIGLA;
+# costruisci.py lascia fuori ogni frase la cui sigla non è `vera` in affermazioni.json e, se di un elenco non resta
+# niente, anche il suo titolo (il controllo 18 lo verifica).
+AZIENDE = dict(
+    titolo=("Per le aziende e le associazioni · Nerina", "For businesses and associations · Nerina"),
+    h1=("Per le aziende e le associazioni", "For businesses and associations"),
+    # La descrizione è DESCRIZIONE_AZIENDE (le frasi senza sigla o vere, nell'ordine).
+    apertura=("B1",),
+    # (titolo, [sigle di ogni voce dell'elenco])
+    elenchi=[
+        (("Che cosa puoi fare oggi", "What you can do today"), [("B2",), ("B3",), ("B4",), ("B5",)]),
+        (("Che cosa non facciamo", "What we do not do"), [("B6",), ("B7",), ("B8", "A6")]),
+    ],
+    # §A.4: titolo con l'etichetta, avviso B9 e frase del prezzo personalizzato (nessuna tabella, nessun importo).
+    prezzi_titolo=("Prezzi", "Prices"),
+    prezzi_etichetta=("Bozza", "Draft"),
+    prezzi_sigle=("B9",),
+    scrivici_titolo=("Scrivici", "Write to us"),
+    # (testo prima del collegamento, collegamento, testo dopo): B11, nessuna sigla.
+    scrivici=(("Se hai un'attività o un'associazione e vuoi provare Nerina nel pilota, scrivi a ", "support@nerina.eu", "."),
+              ("If you run a business or an association and would like to try Nerina during the pilot, write to ",
+               "support@nerina.eu", ".")),
+    scrivici_href="mailto:support@nerina.eu",
 )

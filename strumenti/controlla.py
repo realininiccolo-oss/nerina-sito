@@ -27,6 +27,9 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
     apertura · scena · righe · stato · lista d'attesa · Google Play · aziende; una riga con una frase non `vera` esce con
     il suo titolo; la lista d'attesa c'è solo se A8 è `vera`, con il mailto esatto; nessun modulo; scena come al §9
     (<picture> col modo scuro, srcset 720w e 1320w, sizes, width/height, loading eager, decoding async); un solo marchio.
+18. «Per le aziende» (lavoro 12, §4.3-4.4, §A.4): titolo, h1, descrizione fatta solo delle sue frasi vere; ordine
+    apertura · elenchi · «Prezzi» con etichetta · B9 · frase del prezzo · «Scrivici» con il mailto; una voce non `vera`
+    esce e, se di un elenco non resta niente, esce anche il suo titolo; nessun modulo, nessuna scena.
 """
 import html.parser
 import json
@@ -98,7 +101,7 @@ COPPIE = [
 
 # §5 delle specifiche: parole vietate nel testo visibile delle due pagine nuove. «parole» = parole intere,
 # «radici» = sottostringhe, tutto senza maiuscole.
-VIETATE_PAROLE = ["cv", "job", "hire", "love", "best", "match", "smart"]
+VIETATE_PAROLE = ["cv", "cvs", "job", "jobs", "hire", "hires", "hired", "love", "loves", "best", "match", "matches", "smart"]  # [I lavoro 12] con i plurali
 VIETATE_RADICI = [
     # D-FM
     "lavoro", "lavori", "assun", "candidat", "curriculum", "colloqui", "hiring", "recruit", "career", "résumé",
@@ -949,6 +952,65 @@ def main():
                     sorgente.get("sizes") != "(min-width: 700px) 660px, 100vw":
                 err(17, f"{p}: <source> della scena senza media scuro o sizes giusti ({sorgente})")
 
+    # 18. «Per le aziende» (lavoro 12, §4.3-4.4, §A.4): titolo, h1, descrizione, ordine, frasi non vere fuori col titolo
+    A = testi.AZIENDE
+    for p in AZIENDE:
+        if p not in analisi:
+            err(18, f"manca la pagina {p}")
+            continue
+        lg = 1 if p.startswith("en/") else 0
+        e = analisi[p]
+        seq, moduli = sequenza((RADICE / p).read_text(encoding="utf-8"))
+        if normalizza(e.titolo) != normalizza(A["titolo"][lg]):
+            err(18, f"{p}: <title> «{e.titolo}», atteso «{A['titolo'][lg]}»")
+        h1 = [tx for lv, tx in e.titoli if lv == 1]
+        if h1 != [A["h1"][lg]]:
+            err(18, f"{p}: <h1> {h1}, atteso «{A['h1'][lg]}»")
+        desc = " ".join(normalizza(v[1 + lg]) for v in testi.DESCRIZIONE_AZIENDE if vera(v[0]))
+        if normalizza(e.descrizione) != desc:
+            err(18, f"{p}: descrizione «{e.descrizione}», attesa «{desc}» (solo le frasi vere)")
+        if moduli:
+            err(18, f"{p}: {moduli} elementi di modulo")
+        if any("/immagini/scena/" in i.get("src", "") for i in e.immagini):
+            err(18, f"{p}: la scena è solo della home")
+        titoli_h2 = [tx for lv, tx in e.titoli if lv == 2]
+        attesi, assenti = [], []
+        ap = testi.frase_con_sigla(*A["apertura"])
+        (attesi if vera(ap[0]) else assenti).append(normalizza(ap[1 + lg]))
+        for (tit, voci) in A["elenchi"]:
+            vive = [testi.frase_con_sigla(*s) for s in voci if vera(s)]
+            morte = [testi.frase_con_sigla(*s) for s in voci if not vera(s)]
+            assenti += [normalizza(v[1 + lg]) for v in morte]
+            if vive:
+                attesi.append(tit[lg])
+                attesi += [normalizza(v[1 + lg]) for v in vive]
+                if tit[lg] not in titoli_h2:
+                    err(18, f"{p}: il titolo «{tit[lg]}» non è un <h2>")
+            elif tit[lg] in [tx for _, tx in e.titoli]:
+                err(18, f"{p}: il titolo «{tit[lg]}» c'è ma non resta nessuna voce vera")
+        # «Prezzi» + etichetta, B9 e frase del prezzo (§A.4)
+        titolo_prezzi = f"{A['prezzi_titolo'][lg]} {A['prezzi_etichetta'][lg]}"
+        attesi += [titolo_prezzi, normalizza(testi.frase_con_sigla(*A["prezzi_sigle"])[1 + lg]),
+                   normalizza(testi.PREZZO_PERSONALIZZATO[lg])]
+        if titolo_prezzi not in titoli_h2:
+            err(18, f"{p}: il titolo dei prezzi dev'essere «{titolo_prezzi}» (<h2>)")
+        prima, link, dopo = A["scrivici"][lg]
+        attesi += [A["scrivici_titolo"][lg], normalizza(prima) + f" [[a {A['scrivici_href']}]] " + link + dopo]
+        if A["scrivici_titolo"][lg] not in titoli_h2:
+            err(18, f"{p}: il titolo «{A['scrivici_titolo'][lg]}» non è un <h2>")
+        if f'href="{A["scrivici_href"]}"' not in (RADICE / p).read_text(encoding="utf-8"):
+            err(18, f"{p}: manca il collegamento {A['scrivici_href']}")
+        pos = 0
+        for x in attesi:
+            k = seq.find(x, pos)
+            if k < 0:
+                err(18, f"{p}: manca, o non è al suo posto, «{x[:60]}»")
+            else:
+                pos = k + len(x)
+        for x in assenti:
+            if x in seq:
+                err(18, f"{p}: c'è «{x[:60]}», che deve uscire (frase non vera)")
+
     print("Pagine controllate:", len(pagine))
     print("Contrasti:")
     for r in righe_contrasto:
@@ -960,10 +1022,10 @@ def main():
         print(f"\n{len(err.voci)} errori; controlli falliti: {', '.join(map(str, falliti))}")
         for n, m in err.voci:
             print(" -", m)
-        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 18)))
+        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 19)))
         return 1
-    print("\nTutti i controlli 1-17 superati.")
-    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 18)))
+    print("\nTutti i controlli 1-18 superati.")
+    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 19)))
     return 0
 
 
