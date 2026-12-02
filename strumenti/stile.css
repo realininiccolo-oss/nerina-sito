@@ -1,0 +1,92 @@
+/* Regole di sito.css (sito semplice, §8.1). sito.css = variabili di strumenti/gettoni.py + questo file: lo scrive
+   costruisci.py, non si tocca a mano. Un tema (Recanati), chiaro e scuro secondo il telefono; Piazzolla 400 e 600,
+   niente corsivo; una colonna di 660 px allineata a sinistra; nessuna ombra, scheda, bolla, sfumatura o animazione:
+   le parti sono separate da spazio o da un filo sottile. */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--carta); color: var(--inchiostro);
+  font-family: Piazzolla, Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.0625rem;
+  line-height: 1.6; font-synthesis: none;
+}
+em, i, cite, address { font-style: normal; }
+strong, b { font-weight: 600; }
+h1, h2, h3, h4 { font-weight: 600; line-height: 1.3; margin: 0; }
+p { margin: 0 0 1rem; }
+ul, ol { margin: 0 0 1rem; padding-left: 1.25rem; }
+li { margin: 0 0 .35rem; }
+img, svg { max-width: 100%; }
+picture { display: block; }
+picture img { display: block; height: auto; }
+
+/* collegamenti: sempre sottolineati */
+a { color: var(--primario-testo); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--ambra-testo); outline-offset: 3px; }
+
+.salta { position: absolute; left: 1rem; top: -4rem; padding: .5rem .75rem; background: var(--carta); color: var(--inchiostro); }
+.salta:focus { top: .75rem; }
+.nascosto {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* la colonna */
+.testata-in, main, .piede-in { max-width: 41.25rem; margin: 0 auto; padding-left: 1.25rem; padding-right: 1.25rem; }
+main { padding-bottom: 2.5rem; }
+
+/* testata: marchio piccolo a sinistra (pagine interne), lingua a destra */
+.testata-in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1rem; padding-bottom: 1rem; }
+.pagina-casa .testata-in { justify-content: flex-end; }
+.marchio { display: block; line-height: 0; }
+.marchio .logo img { width: 8.5rem; }
+
+/* lingua: bandiera piccola e sigla */
+.lingua { display: flex; gap: .9rem; }
+.lingua a { display: inline-flex; align-items: center; gap: .35rem; color: var(--inchiostro-2); font-size: .9375rem; }
+.lingua a[aria-current] { color: var(--inchiostro); font-weight: 600; }
+.bandiera { width: 1rem; height: 1rem; flex: none; }
+
+/* home */
+.logo-casa img { width: 15rem; }
+@media (min-width: 700px) { .logo-casa img { width: 18.75rem; } }
+.logo-casa { margin: .5rem 0 1.75rem; }
+.apertura { font-size: 1.375rem; line-height: 1.4; margin-bottom: 1.75rem; }
+@media (min-width: 700px) { .apertura { font-size: 1.5rem; } }
+.scena { margin: 0 0 2rem; }
+.scena img { width: 100%; max-width: 41.25rem; }
+.riga, .attesa { border-top: 1px solid var(--bordo); padding-top: 1.25rem; margin-top: 1.25rem; }
+.riga h2, .attesa h2 { font-size: 1rem; margin-bottom: .35rem; }
+.stato { border-top: 1px solid var(--bordo); padding-top: 1.25rem; margin-top: 1.25rem; }
+.play, .stato { color: var(--inchiostro-2); }
+.attesa + .play { border-top: 1px solid var(--bordo); padding-top: 1.25rem; margin-top: 1.25rem; }
+.aziende { margin-top: 1.5rem; }
+
+/* pagine di testo (legali) e 404 */
+.pagina-testo h1, .pagina-404 h1 { font-size: 1.75rem; margin: 1rem 0 .75rem; }
+.pagina-testo h2, .pagina-404 h2 { font-size: 1.25rem; margin: 2rem 0 .6rem; }
+.pagina-testo h3 { font-size: 1.0625rem; margin: 1.5rem 0 .5rem; }
+.pagina-404 section + section { border-top: 1px solid var(--bordo); margin-top: 2rem; }
+.bozza-pagina { background: var(--ambra-tenue); color: var(--inchiostro); padding: .75rem 1rem; margin: 1rem 0; }
+.indice { border-top: 1px solid var(--bordo); border-bottom: 1px solid var(--bordo); padding: .75rem 0 .25rem; margin: 1.25rem 0 1.5rem; }
+.indice-titolo { font-weight: 600; margin-bottom: .4rem; }
+.indice ul, .indice ol { margin-bottom: .5rem; }
+.tabella-pubblica { overflow-x: auto; margin: 0 0 1.25rem; }
+table { border-collapse: collapse; width: 100%; font-size: .9375rem; }
+th, td { text-align: left; vertical-align: top; padding: .5rem .6rem; border-bottom: 1px solid var(--bordo); }
+thead th { background: var(--carta-bassa); font-weight: 600; }
+
+/* piè di pagina */
+.piede { border-top: 1px solid var(--bordo); margin-top: 1rem; }
+.piede-in { padding-top: 1.5rem; padding-bottom: 2rem; font-size: .9375rem; color: var(--inchiostro-2); }
+.piede ul { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; }
+.piede li { margin: 0; }
+.piede a[aria-current="page"] { color: var(--inchiostro); }
+.lingua-piede { margin-bottom: 1rem; }
+.editore, .indirizzo { margin-bottom: .5rem; }
+
+@media print {
+  .testata, .piede, .salta { display: none; }
+  body { background: #fff; color: #000; }
+}

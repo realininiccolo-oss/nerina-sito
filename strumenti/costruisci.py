@@ -4,17 +4,23 @@ Le 10 pagine legali partono da sorgenti/legali/ (esportate dal prototipo: vedi s
 - tiene <head> (lang, hreflang, noindex, titolo) e il contenuto di <main>;
 - controlla le frasi col nome (blocco NOME, decisione 17/11, passo 4) e cambia l'impaginazione;
 - rifà testata, piè di pagina e 404.
-Ritorno e pulizia (lavoro 08): via home v6, pagine delle funzioni, temi, JavaScript, Literata e Atkinson. La home e
-«Per le aziende» (it, en) non ci sono ancora: le scrivono i lavori 11 e 12; il lavoro 13 rifà testata e piè di pagina
-nella veste nuova.
+Ritorno e pulizia (lavoro 08): via home v6, pagine delle funzioni, temi, JavaScript, Literata e Atkinson.
+Lavoro 11: home it/en (testi in strumenti/testi.py, frasi non vere lasciate fuori secondo affermazioni.json), sito.css
+(gettoni.py + stile.css), testata e piè di pagina nuovi su home e 404. «Per le aziende» la scrive il lavoro 12; il
+lavoro 13 porta le legali nella veste nuova (piè di pagina del §4.1).
 Uso: uv run --no-project python -X utf8 strumenti/costruisci.py   (dalla radice del repository)
 """
+import html
+import json
 import pathlib
 import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import config  # noqa: E402
+import gettoni as g_gettoni  # noqa: E402
 import grafica as g  # noqa: E402
+import testi  # noqa: E402
 
 RADICE = pathlib.Path(__file__).resolve().parent.parent
 SORGENTI = RADICE / "sorgenti" / "legali"
@@ -100,11 +106,13 @@ def selettore(lang, url_it, url_en, classe="lingua"):
     return f'<nav class="{classe}" aria-label="Lingua · Language">{"".join(voci)}</nav>'
 
 
-def testata(lang, url_it, url_en):
+def testata(lang, url_it, url_en, casa=False):
+    """Marchio piccolo a sinistra e lingua a destra; sulla home solo la lingua (il marchio grande apre <main>)."""
     c = CHROME[lang]
+    marchio = "" if casa else g.marchio(c["casa"], c["marchio"]) + "\n"
     return (f'<a class="salta" href="#contenuto">{c["salta"]}</a>\n'
             f'<header class="testata"><div class="testata-in">\n'
-            f'{g.marchio(c["casa"], c["marchio"])}\n{selettore(lang, url_it, url_en)}\n</div></header>')
+            f'{marchio}{selettore(lang, url_it, url_en)}\n</div></header>')
 
 
 def piede(lang, voci, url_it, url_en, attuale):
@@ -115,20 +123,103 @@ def piede(lang, voci, url_it, url_en, attuale):
             f'<nav aria-label="{c["pagine"]}"><ul>{li}</ul></nav>\n{selettore(lang, url_it, url_en, "lingua lingua-piede")}\n</div></footer>')
 
 
-# Nessun JavaScript, nessun carattere da fuori: solo il foglio di stile del sito. [I] Il collegamento a
-# /fonti/fonti-v13.css lo aggiunge il lavoro che scrive i caratteri (10) e la veste (11, 13).
-RISORSE = '<link rel="stylesheet" href="/sito.css">\n'
+# Nessun JavaScript, nessun carattere da fuori: Piazzolla locale (lavoro 10) e il foglio di stile del sito (lavoro 11).
+RISORSE = '<link rel="stylesheet" href="/fonti/fonti-v13.css">\n<link rel="stylesheet" href="/sito.css">\n'
 
 
-def documento(lang, testa, classe, corpo_html, url_it, url_en, voci, attuale):
-    colori = ('<meta name="theme-color" content="#f8f1e6" media="(prefers-color-scheme: light)">\n'
-              '<meta name="theme-color" content="#1a120d" media="(prefers-color-scheme: dark)">\n')
+def scrivi_css():
+    """sito.css = variabili dei gettoni Recanati (strumenti/gettoni.py, misurate dal controllo 6) + strumenti/stile.css."""
+    testa = ("/* nerina.eu, sito semplice (lavoro 11, 2/12/2026). File scritto da strumenti/costruisci.py: si cambiano\n"
+             "   strumenti/gettoni.py (colori) e strumenti/stile.css (regole), non questo file. */\n")
+    corpo = (pathlib.Path(__file__).parent / "stile.css").read_text(encoding="utf-8")
+    (RADICE / "sito.css").write_text(testa + g_gettoni.variabili_css() + "\n" + corpo, encoding="utf-8", newline="\n")
+
+
+def e(testo):
+    """Testo semplice → HTML (le virgolette semplici come &#x27;, come nei sorgenti legali)."""
+    return html.escape(testo, quote=True)
+
+
+def piede_nuovo(lang, url_it, url_en, attuale):
+    """Piè di pagina del §4.1-4.2 (home e 404; le legali lo prendono col lavoro 13)."""
+    k = 0 if lang == "it" else 1
+    c = CHROME[lang]
+    li = "".join(f'<li><a href="{h}"{" aria-current=\"page\"" if h == attuale else ""}>{e(t)}</a></li>'
+                 for h, t in testi.PIEDE["voci"][k])
+    prima, collegamento, href, dopo = testi.PIEDE["editore"][k]
+    luogo, posta, pec = testi.PIEDE["indirizzo"][k]
+    return (f'<footer class="piede"><div class="piede-in">\n'
+            f'<nav aria-label="{c["pagine"]}"><ul>{li}</ul></nav>\n'
+            f'{selettore(lang, url_it, url_en, "lingua lingua-piede")}\n'
+            f'<p class="editore">{e(prima)}<a href="{href}">{e(collegamento)}</a>{e(dopo)}</p>\n'
+            f'<p class="indirizzo">{e(luogo)} · <a href="mailto:{posta}">{e(posta)}</a> · {e(pec)}</p>\n'
+            f'</div></footer>')
+
+
+def affermazioni():
+    return json.loads((RADICE / "strumenti" / "affermazioni.json").read_text(encoding="utf-8"))
+
+
+def pagina_casa(lang, aff):
+    """Home it o en (§4.1-4.2, §8.1, §A.2). Una frase con una sigla non `vera` in affermazioni.json esce, con il suo
+    titolo se ne ha uno: non si riscrive (§0)."""
+    k = 0 if lang == "it" else 1
+    H = testi.HOME
+    vera = lambda sigle: all((aff.get(s) or {}).get("stato") == "vera" for s in sigle)
+    url_it, url_en = "/", "/en/"
+    descr = " ".join(v[1 + k] for v in testi.DESCRIZIONE_HOME if vera(v[0]))
+    testa = ('<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+             '<meta name="color-scheme" content="light dark">\n'
+             f'<title>{e(H["titolo"][k])}</title>\n<meta name="description" content="{e(descr)}">\n'
+             '<link rel="alternate" hreflang="it" href="https://nerina.eu/">\n'
+             '<link rel="alternate" hreflang="en" href="https://nerina.eu/en/">\n'
+             '<link rel="alternate" hreflang="x-default" href="https://nerina.eu/">\n'
+             '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="/sito.css">\n')
+    parti = [f'<h1 class="nascosto">{e(H["h1"][k])}</h1>',
+             g.logo(classe="logo logo-casa", misure="(min-width: 700px) 300px, 240px")]
+    ap = testi.frase_con_sigla(*H["apertura"])
+    if vera(ap[0]):
+        parti.append(f'<p class="apertura">{e(ap[1 + k])}</p>')
+    scena = lambda modo: ", ".join(f"/immagini/scena/passero-recanati-{modo}-{w}.webp {w}w" for w in (720, 1320))
+    misure = "(min-width: 700px) 660px, 100vw"
+    parti.append(f'<picture class="scena"><source media="(prefers-color-scheme: dark)" srcset="{scena("scuro")}" '
+                 f'sizes="{misure}"><img src="/immagini/scena/passero-recanati-chiaro-720.webp" '
+                 f'srcset="{scena("chiaro")}" sizes="{misure}" width="720" height="900" '
+                 f'alt="{e(H["alt_scena"][k])}" loading="eager" decoding="async"></picture>')
+    variante = "A3a" if config.SENSALE else "A3b"
+    for titolo, sigle in H["righe"]:
+        voce = (next(v for v in testi.FRASI_CON_SIGLA if variante in v[0]) if sigle == "SENSALE"
+                else testi.frase_con_sigla(*sigle))
+        if vera(voce[0]):
+            parti.append(f'<section class="riga"><h2>{e(titolo[k])}</h2><p>{e(voce[1 + k])}</p></section>')
+    st = testi.frase_con_sigla(*H["stato"])
+    if vera(st[0]):
+        parti.append(f'<p class="stato">{e(st[1 + k])}</p>')
+    if vera(("A8",)):
+        parti.append(f'<section class="attesa"><h2>{e(H["attesa_titolo"][k])}</h2><p>{e(H["attesa_testo"][k])}</p>'
+                     f'<p><a href="{H["attesa_href"][k]}">{e(H["attesa_link"][k])}</a></p></section>')
+    if not config.PLAY_PUBBLICA:
+        parti.append(f'<p class="play">{e(H["play"][k])}</p>')
+    else:
+        sys.exit("PLAY_PUBBLICA = True: il badge di Google Play non è ancora scritto (spec §3)")
+    parti.append(f'<p class="aziende"><a href="{H["aziende_href"][k]}">{e(H["aziende"][k])}</a></p>')
+    return documento(lang, testa, "pagina-casa", "\n".join(parti), url_it, url_en, None, url_it if k == 0 else url_en,
+                     casa=True)
+
+
+def documento(lang, testa, classe, corpo_html, url_it, url_en, voci, attuale, casa=False):
+    """voci = None: il piè di pagina nuovo del §4.1-4.2 (home, 404); altrimenti quello dei sorgenti legali."""
+    colori = (f'<meta name="theme-color" content="{g_gettoni.RECANATI["chiaro"]["carta"]}" '
+              'media="(prefers-color-scheme: light)">\n'
+              f'<meta name="theme-color" content="{g_gettoni.RECANATI["scuro"]["carta"]}" '
+              'media="(prefers-color-scheme: dark)">\n')
     # via i fogli di stile dei caratteri e dei temi della v6 (fonti-v12.css, temi.css): restano solo quelli del sito
     testa = re.sub(r'<link rel="stylesheet" href="/(?:fonti|temi)[^"]*">\n', "", testa)
     testa = testa.replace('<link rel="stylesheet" href="/sito.css">\n', RISORSE)
+    fondo = piede_nuovo(lang, url_it, url_en, attuale) if voci is None else piede(lang, voci, url_it, url_en, attuale)
     return (f'<!doctype html>\n<html lang="{lang}">\n<head>\n{testa}{colori}</head>\n<body class="{classe}">\n'
-            f"{testata(lang, url_it, url_en)}\n<main id=\"contenuto\">\n{corpo_html.strip()}\n</main>\n"
-            f"{piede(lang, voci, url_it, url_en, attuale)}\n</body>\n</html>\n")
+            f"{testata(lang, url_it, url_en, casa)}\n<main id=\"contenuto\">\n{corpo_html.strip()}\n</main>\n"
+            f"{fondo}\n</body>\n</html>\n")
 
 
 def impagina(corpo, lang):
@@ -159,14 +250,13 @@ def pagina_404():
              '<section lang="en">\n<h2>Page not found</h2>\n<p>This address does not exist on nerina.eu. '
              'It may have changed, or there may be a typo.</p>\n'
              '<p><a href="/en/">Go to the home page</a> · <a href="/en/contact/">Contact</a></p>\n</section>')
-    voci = [("/", "Pagina iniziale"), ("/contatti/", "Contatti"), ("/informativa/", "Informativa"),
-            ("/termini/", "Termini"), ("/sicurezza-minori/", "Sicurezza dei minori"),
-            ("/elimina-account/", "Elimina l&#x27;account")]
-    return documento("it", testa, "pagina-404", corpo, "/", "/en/", voci, None)
+    # Lavoro 11: testata e piè di pagina nuovi (§4.1, §7).
+    return documento("it", testa, "pagina-404", corpo, "/", "/en/", None, None)
 
 
 def main():
-    # Solo le 10 pagine legali e la 404. Home e «Per le aziende» arrivano con i lavori 11 e 12.
+    # Le 10 pagine legali, la home (lavoro 11), la 404 e sito.css. «Per le aziende» arriva con il lavoro 12.
+    scrivi_css()
     for p in PAGINE:
         attuale = "/" + p.removesuffix("index.html")
         lang, testa, nav, corpo, voci = parti(originale(p))
@@ -179,6 +269,12 @@ def main():
         altro = re.search(r'href="([^"]+)"', nav).group(1)
         url_it, url_en = (attuale, altro) if lang == "it" else (altro, attuale)
         (RADICE / p).write_text(documento(lang, testa, classe, corpo, url_it, url_en, voci, attuale), encoding="utf-8")
+        print("scritta", p)
+    # la home dopo le legali: così i numeri delle bandiere (id dei clipPath) delle legali non cambiano
+    aff = affermazioni()
+    for lang, p in (("it", "index.html"), ("en", "en/index.html")):
+        (RADICE / p).parent.mkdir(parents=True, exist_ok=True)
+        (RADICE / p).write_text(pagina_casa(lang, aff), encoding="utf-8", newline="\n")
         print("scritta", p)
     (RADICE / "404.html").write_text(pagina_404(), encoding="utf-8")
     (RADICE / ".nojekyll").write_text("", encoding="utf-8")

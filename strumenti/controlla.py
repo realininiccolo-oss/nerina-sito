@@ -23,6 +23,10 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
 15. Collegamenti esterni solo mailto:, https://www.garanteprivacy.it e quelli già nei testi di @legale.
 16. Immagini e caratteri (lavoro 10, §A.5 e §9): le quattro scene WebP (720 ≤ 90 KB, 1320 ≤ 200 KB, ritaglio 4:5),
     Piazzolla 400 e 600 (latin e latin-ext, woff2) con licenza OFL e fonti-v13.css locale con font-display: swap.
+17. Home (lavoro 11, §4.1-4.2, §8.1, §A.2): titolo, h1, descrizione fatta solo delle sue frasi vere; ordine marchio ·
+    apertura · scena · righe · stato · lista d'attesa · Google Play · aziende; una riga con una frase non `vera` esce con
+    il suo titolo; la lista d'attesa c'è solo se A8 è `vera`, con il mailto esatto; nessun modulo; scena come al §9
+    (<picture> col modo scuro, srcset 720w e 1320w, sizes, width/height, loading eager, decoding async); un solo marchio.
 """
 import html.parser
 import json
@@ -269,6 +273,50 @@ def leggi(testo):
     return e
 
 
+class Sequenza(html.parser.HTMLParser):
+    """Testo di <main> in ordine, con le immagini come «[[img SRC]]» e i collegamenti come «[[a HREF]]» (controllo 17).
+    Conta anche gli elementi di modulo in tutta la pagina."""
+
+    MODULO = {"form", "input", "button", "textarea", "select"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.dentro = 0
+        self.parti = []
+        self.moduli = 0
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag in self.MODULO:
+            self.moduli += 1
+        if tag == "main":
+            self.dentro += 1
+        if not self.dentro:
+            return
+        if tag == "img":
+            self.parti.append(f" [[img {a.get('src', '')}]] ")
+        elif tag == "a":
+            self.parti.append(f" [[a {a.get('href', '')}]] ")
+        elif tag in BLOCCHI:
+            self.parti.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag == "main":
+            self.dentro -= 1
+        if self.dentro and tag in BLOCCHI:
+            self.parti.append(" ")
+
+    def handle_data(self, d):
+        if self.dentro:
+            self.parti.append(d)
+
+
+def sequenza(testo):
+    s = Sequenza()
+    s.feed(testo)
+    return normalizza("".join(s.parti)), s.moduli
+
+
 def normalizza(t):
     t = t.replace("’", "'").replace("‘", "'")
     t = re.sub(r"\s+", " ", t).strip()
@@ -487,10 +535,14 @@ def main():
         for h, url in (("it", url_it), ("en", url_en), ("x-default", url_it)):
             if alt.get(h) != url:
                 err(7, f"{p}: hreflang {h} = {alt.get(h)!r}, atteso {url!r}")
-        lingua = {h: solo_percorso(href) for h, href in e.lingua}
+        # Lavoro 11: ogni voce di ogni selettore (testata e piè di pagina), non solo l'ultima.
         for h, url in (("it", url_it), ("en", url_en)):
-            if lingua.get(h) != url:
-                err(7, f"{p}: il selettore di lingua porta {h} a {lingua.get(h)!r}, atteso {url!r}")
+            voci_h = [solo_percorso(href) for hh, href in e.lingua if hh == h]
+            if not voci_h:
+                err(7, f"{p}: il selettore di lingua non ha la voce {h}")
+            for v in voci_h:
+                if v != url:
+                    err(7, f"{p}: il selettore di lingua porta {h} a {v!r}, atteso {url!r}")
         if sorella not in analisi:
             err(7, f"{p}: manca la pagina sorella {sorella}")
     for p in NUOVE:
@@ -566,7 +618,9 @@ def main():
         if p not in analisi:
             err(10, f"manca la pagina {p}")
             continue
-        t = testo_pagina(analisi[p])
+        # Lavoro 11: anche il <title> e la descrizione (meta) affermano qualcosa: le frasi con sigla valgono pure lì.
+        e = analisi[p]
+        t = " | ".join((testo_pagina(e), normalizza(e.titolo), normalizza(e.descrizione)))
         lingua = 1 if p.startswith("en/") else 0
         for sigle, it_, en_ in testi.FRASI_CON_SIGLA:
             frase = normalizza((it_, en_)[lingua])
@@ -806,6 +860,95 @@ def main():
         if re.search(r"@import|https?://|fonts\.googleapis", css):
             err(16, "fonti-v13.css: nessun @import e nessun indirizzo esterno")
 
+    # 17. home: composizione, ordine, frasi tolte, lista d'attesa, scena (lavoro 11)
+    def vera(sigle):
+        return bool(aff) and all((aff.get(s) or {}).get("stato") == "vera" for s in sigle)
+
+    H = testi.HOME
+    variante = "A3a" if config.SENSALE else "A3b"
+    for p in HOME:
+        if p not in analisi:
+            err(17, f"manca la pagina {p}")
+            continue
+        lg = 1 if p.startswith("en/") else 0
+        e = analisi[p]
+        seq, moduli = sequenza((RADICE / p).read_text(encoding="utf-8"))
+        if normalizza(e.titolo) != H["titolo"][lg]:
+            err(17, f"{p}: <title> «{e.titolo}», atteso «{H['titolo'][lg]}»")
+        h1 = [tx for lv, tx in e.titoli if lv == 1]
+        if h1 != [H["h1"][lg]]:
+            err(17, f"{p}: <h1> {h1}, atteso «{H['h1'][lg]}»")
+        desc = " ".join(normalizza(v[1 + lg]) for v in testi.DESCRIZIONE_HOME if vera(v[0]))
+        if normalizza(e.descrizione) != desc:
+            err(17, f"{p}: descrizione «{e.descrizione}», attesa «{desc}» (solo le frasi vere)")
+        if moduli:
+            err(17, f"{p}: {moduli} elementi di modulo (§A.2: nessun modulo)")
+        marchi = [i for i in e.immagini if "/immagini/marchio-" in i.get("src", "")]
+        if len(marchi) != 1:
+            err(17, f"{p}: {len(marchi)} marchi, atteso 1 (il marchio largo in apertura, niente testata col marchio)")
+        # sequenza attesa, nell'ordine del §8.1; «assenti» = frasi e titoli che non devono esserci
+        attesi, assenti = ["[[img /immagini/marchio-"], []
+        ap = testi.frase_con_sigla(*H["apertura"])
+        (attesi if vera(ap[0]) else assenti).append(normalizza(ap[1 + lg]))
+        attesi.append("[[img /immagini/scena/passero-recanati-chiaro-720.webp]]")
+        titoli_h2 = [tx for lv, tx in e.titoli if lv == 2]
+        for (tit, sig) in H["righe"]:
+            voce = (next(v for v in testi.FRASI_CON_SIGLA if variante in v[0]) if sig == "SENSALE"
+                    else testi.frase_con_sigla(*sig))
+            if vera(voce[0]):
+                attesi += [tit[lg], normalizza(voce[1 + lg])]
+                if tit[lg] not in titoli_h2:
+                    err(17, f"{p}: il titolo «{tit[lg]}» non è un <h2>")
+            else:
+                assenti.append(normalizza(voce[1 + lg]))
+                if tit[lg] in titoli_h2 or tit[lg] in [tx for _, tx in e.titoli]:
+                    err(17, f"{p}: la riga «{tit[lg]}» ha una frase non vera ({', '.join(voce[0])}) ma il titolo c'è")
+        st = testi.frase_con_sigla(*H["stato"])
+        (attesi if vera(st[0]) else assenti).append(normalizza(st[1 + lg]))
+        blocco = [H["attesa_titolo"][lg], normalizza(H["attesa_testo"][lg]), f"[[a {H['attesa_href'][lg]}]]",
+                  normalizza(H["attesa_link"][lg])]
+        if vera(("A8",)):
+            attesi += blocco
+            if H["attesa_titolo"][lg] not in titoli_h2:
+                err(17, f"{p}: il titolo «{H['attesa_titolo'][lg]}» non è un <h2>")
+        else:
+            assenti += blocco
+        if not config.PLAY_PUBBLICA:
+            attesi.append(normalizza(H["play"][lg]))
+        attesi += [f"[[a {H['aziende_href'][lg]}]]", normalizza(H["aziende"][lg])]
+        pos = 0
+        for x in attesi:
+            k = seq.find(x, pos)
+            if k < 0:
+                err(17, f"{p}: manca, o non è al suo posto, «{x[:60]}»")
+            else:
+                pos = k + len(x)
+        for x in assenti:
+            if x in seq:
+                err(17, f"{p}: c'è «{x[:60]}», che deve uscire (frase non vera)")
+        # la scena (§9 e §A.5)
+        scene = [i for i in e.immagini if "/immagini/scena/" in i.get("src", "")]
+        if len(scene) != 1:
+            err(17, f"{p}: {len(scene)} scene, attesa 1")
+        else:
+            i = scene[0]
+            attese = dict(src="/immagini/scena/passero-recanati-chiaro-720.webp", width="720", height="900",
+                          loading="eager", decoding="async", sizes="(min-width: 700px) 660px, 100vw",
+                          alt=H["alt_scena"][lg])
+            for k_, v in attese.items():
+                if (i.get(k_) or "") != v:
+                    err(17, f"{p}: scena {k_}={i.get(k_)!r}, atteso {v!r}")
+            for modo, attr in (("chiaro", i.get("srcset", "")),
+                               ("scuro", next((s.get("srcset", "") for s in e.sorgenti_img
+                                               if "/immagini/scena/" in s.get("srcset", "")), ""))):
+                if sorted(candidati_srcset(attr)) != sorted(
+                        (f"/immagini/scena/passero-recanati-{modo}-{w}.webp", w) for w in (720, 1320)):
+                    err(17, f"{p}: srcset della scena ({modo}) «{attr}», attesi 720w e 1320w")
+            sorgente = next((s for s in e.sorgenti_img if "/immagini/scena/" in s.get("srcset", "")), {})
+            if sorgente.get("media") != "(prefers-color-scheme: dark)" or \
+                    sorgente.get("sizes") != "(min-width: 700px) 660px, 100vw":
+                err(17, f"{p}: <source> della scena senza media scuro o sizes giusti ({sorgente})")
+
     print("Pagine controllate:", len(pagine))
     print("Contrasti:")
     for r in righe_contrasto:
@@ -817,10 +960,10 @@ def main():
         print(f"\n{len(err.voci)} errori; controlli falliti: {', '.join(map(str, falliti))}")
         for n, m in err.voci:
             print(" -", m)
-        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 17)))
+        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 18)))
         return 1
-    print("\nTutti i controlli 1-16 superati.")
-    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 17)))
+    print("\nTutti i controlli 1-17 superati.")
+    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 18)))
     return 0
 
 

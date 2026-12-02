@@ -83,3 +83,76 @@ FRASI_CON_SIGLA = [
      "Questa sezione è una bozza e non è un'offerta. Nel pilota Nerina è gratuita e non si può comprare niente.",
      "This section is a draft and is not an offer. During the pilot Nerina is free and nothing can be bought."),
 ]
+
+# Lavoro 11: le due frasi della descrizione (meta) della home, §4.1-4.2 «(A1, A4, A6)». [I] La prima porta A1, la
+# seconda A4 e A6. Stanno anche in FRASI_CON_SIGLA: il controllo 10 le cerca pure nella descrizione e nel <title>.
+DESCRIZIONE_HOME = [
+    (("A1",),
+     "Dici al passero che cosa cerchi e lui va a cercare.",
+     "Tell the sparrow what you are looking for and it goes and looks."),
+    (("A4", "A6"),
+     "Un posto di persone verificate, senza pubblicità.",
+     "A place of verified people, with no advertising."),
+]
+FRASI_CON_SIGLA += DESCRIZIONE_HOME
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Home (lavoro 11): §4.1, §4.2 e §A.2, parola per parola. Ogni voce è (italiano, inglese). Le frasi con sigla non si
+# ripetono qui: si prendono da FRASI_CON_SIGLA con frase_con_sigla(). costruisci.py lascia fuori ogni frase con una
+# sigla che in affermazioni.json non è `vera` (con il suo titolo, se ne ha uno); il controllo 17 lo verifica.
+
+def frase_con_sigla(*sigle):
+    """(sigle, italiano, inglese) della prima frase di FRASI_CON_SIGLA con esattamente queste sigle (per A1 è la riga
+    d'apertura: la frase A1 della descrizione sta in DESCRIZIONE_HOME, più in basso nell'elenco)."""
+    for voce in FRASI_CON_SIGLA:
+        if voce[0] == tuple(sigle):
+            return voce
+    raise KeyError(sigle)
+
+
+HOME = dict(
+    titolo=("Nerina", "Nerina"),
+    h1=("Nerina", "Nerina"),
+    # La descrizione è DESCRIZIONE_HOME (le frasi vere, nell'ordine).
+    apertura=("A1",),
+    # [I lavoro 11] Una sola <picture> cambia il file col tema del telefono ma non il testo alternativo: le due frasi
+    # del §4.1 (mattino / sera) diventano una, togliendo solo la parte del momento del giorno (nessun aggettivo nuovo).
+    alt_scena=("Un passero fermo su un tetto, davanti alle colline.",
+               "A sparrow sitting still on a roof, with hills behind it."),
+    # Le tre righe: (titolo, sigle della frase). La riga 2 ha due varianti, scelte da config.SENSALE.
+    righe=[
+        (("Scrivi", "Write"), ("A2",)),
+        (("Il passero torna", "The sparrow comes back"), "SENSALE"),
+        (("Resti tu a decidere", "You decide"), ("A4", "A5", "A6")),
+    ],
+    stato=("A7",),
+    # §A.2: il blocco della lista d'attesa (c'è solo se A8 è `vera`).
+    attesa_titolo=("Lista d'attesa", "Waiting list"),
+    attesa_testo=("Per entrare serve un codice d'invito: per ora lo hanno solo i tester. Se vuoi sapere quando Nerina "
+                  "apre, scrivi a support@nerina.eu con oggetto «Lista d'attesa».",
+                  "You need an invitation code to get in: for now only testers have one. If you would like to know "
+                  "when Nerina opens, write to support@nerina.eu with the subject “Waiting list”."),
+    attesa_href=("mailto:support@nerina.eu?subject=Lista%20d%27attesa", "mailto:support@nerina.eu?subject=Waiting%20list"),
+    attesa_link=("Scrivi per la lista d'attesa", "Write to join the waiting list"),
+    # Google Play con PLAY_PUBBLICA = False.
+    play=("Su Google Play, per ora in prova chiusa.", "On Google Play, in closed testing for now."),
+    aziende=("Per le aziende e le associazioni", "For businesses and associations"),
+    aziende_href=("/aziende/", "/en/business/"),
+)
+
+# Piè di pagina (§4.1-4.2, uguale su tutte le pagine): voci (indirizzo, testo), riga dell'editore, indirizzo.
+PIEDE = dict(
+    voci=([("/informativa/", "Informativa"), ("/termini/", "Termini"), ("/sicurezza-minori/", "Sicurezza dei minori"),
+           ("/elimina-account/", "Elimina l'account"), ("/contatti/", "Contatti"), ("/aziende/", "Per le aziende")],
+          [("/en/informativa/", "Privacy notice"), ("/en/terms/", "Terms"), ("/en/child-safety/", "Child safety"),
+           ("/en/delete-account/", "Delete your account"), ("/en/contact/", "Contact"),
+           ("/en/business/", "For businesses")]),
+    # (testo prima del collegamento, testo del collegamento, indirizzo, testo dopo)
+    editore=(("Nerina è pubblicata con il nome Nerina Devs. Chi è il titolare del trattamento è scritto nell'",
+              "informativa", "/informativa/#chi-tratta-i-dati", "."),
+             ("Nerina is published under the name Nerina Devs. The data controller is named in the ",
+              "privacy policy", "/en/informativa/#who-processes-the-data", ".")),
+    indirizzo=(("Erbusco (BS)", "support@nerina.eu", "PEC nerinanetwork@pec.it"),
+               ("Erbusco (BS), Italy", "support@nerina.eu", "PEC nerinanetwork@pec.it")),
+)
