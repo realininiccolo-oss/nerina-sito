@@ -4,9 +4,9 @@
 
 Le 10 pagine legali di nerina.eu (italiano e inglese), esportate dal prototipo di Nerina.
 
-- Commit del prototipo: `e828a667fe3916849c7708fec3397d7bff2fa81f` (ramo main)
+- Commit del prototipo: `97a3dddd510ff0244c0a141289fc27a9a289e0fa` (ramo main)
 - Data dell'esportazione: 04/12/2026
-- Testi: `docs/legale/informativa-bozza.md` e `termini-uso-bozza.md` (versione 2 del 24/11/2026);
+- Testi: `docs/legale/informativa-bozza.md` e `termini-uso-bozza.md` (informativa versione 3 del 04/12/2026, termini versione 2 del 24/11/2026);
   `src/prototipo/passero/web/pagine/` per le altre pagine e per l'inglese; dati da `config/gestore.yaml`
 
 `strumenti/costruisci.py` tiene di ogni pagina `<head>` e `<main>`; testata e piè di pagina li rifà (le voci del piè e
@@ -15,8 +15,8 @@ il link all'altra lingua li legge da qui). I testi di `<main>` sono di @legale: 
 ## Rifare l'esportazione
 
 Il comando è quello di `scripts/esporta_sito.py --solo-pagine`, con `pagine.SITO_FERMO` svuotato **solo in memoria**.
-Senza, informativa e termini escono dalle copie ferme del 30/10/2026 (`docs/legale/sito-pubblicato/`) e non dalla
-versione 2. Dalla radice del prototipo, con il suo ambiente Python (la cartella di uscita viene cancellata e rifatta:
+Senza, informativa e termini escono dalle copie ferme del 30/10/2026 (`docs/legale/sito-pubblicato/`) e non dai testi
+di oggi. Dalla radice del prototipo, con il suo ambiente Python (la cartella di uscita viene cancellata e rifatta:
 sceglierne una nuova, fuori dai due repository):
 
     python -B -X utf8 -c "from prototipo.passero.web import pagine, sito_statico; pagine.SITO_FERMO.clear(); sito_statico.esporta('<uscita>')"
