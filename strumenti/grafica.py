@@ -1,5 +1,7 @@
 """Pezzi grafici del sito semplice: il marchio (file WebP, passero e scritta insieme, mai staccati) e le bandiere.
 
+Marchio dell'identità v1 (D-IO, 4/12): marchio-v1-*, ricavati dai PNG di note-code\\identita-v1.
+
 Dalla v6 restano solo questi: via il passero rifatto in chat, la scritta, l'omino, le illustrazioni e le icone.
 """
 
@@ -8,11 +10,11 @@ def logo(classe="logo", piccolo=False, alt="", misure=None):
     """Il marchio come <picture>: chiaro e scuro secondo il telefono. Misure dei file: 360, 900, 1500 px di larghezza.
     `misure` = attributo sizes (di partenza: 180px il piccolo, la colonna il grande)."""
     w = 360 if piccolo else 900
-    insieme = lambda modo: ", ".join(f"/immagini/marchio-{modo}-{x}.webp {x}w" for x in (360, 900, 1500))
+    insieme = lambda modo: ", ".join(f"/immagini/marchio-v1-{modo}-{x}.webp {x}w" for x in (360, 900, 1500))
     misure = misure or ("180px" if piccolo else "(max-width: 40rem) 80vw, 34rem")
     return (f'<picture class="{classe}"><source media="(prefers-color-scheme: dark)" srcset="{insieme("scuro")}" '
-            f'sizes="{misure}"><img src="/immagini/marchio-chiaro-{w}.webp" srcset="{insieme("chiaro")}" sizes="{misure}" '
-            f'width="{w}" height="{round(w * 1623 / 3483)}" alt="{alt}" decoding="async"></picture>')
+            f'sizes="{misure}"><img src="/immagini/marchio-v1-chiaro-{w}.webp" srcset="{insieme("chiaro")}" sizes="{misure}" '
+            f'width="{w}" height="{round(w * 873 / 1763)}" alt="{alt}" decoding="async"></picture>')
 
 
 def marchio(href, etichetta):

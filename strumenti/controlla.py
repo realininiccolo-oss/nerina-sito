@@ -31,6 +31,9 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
 18. «Per le aziende» (lavoro 12, §4.3-4.4, §A.4): titolo, h1, descrizione fatta solo delle sue frasi vere; ordine
     apertura · elenchi · «Prezzi» con etichetta · B9 · frase del prezzo · «Scrivici» con il mailto; una voce non `vera`
     esce e, se di un elenco non resta niente, esce anche il suo titolo; nessun modulo, nessuna scena.
+20. Identità v1 (D-IO, 4/12): i gettoni sono quelli di identita-v1 (kit.md; lo scuro dall'allegato §1) e in sito.css
+    non c'è nessun altro colore; collegamenti in inchiostro sottolineati come il kit; niente corsivo; marchio nuovo
+    (marchio-v1-*) e nessuna traccia del vecchio; favicon-32.png.
 """
 import html.parser
 import json
@@ -91,14 +94,20 @@ ATTESI = {
 
 # Coppie testo/sfondo del tema Recanati. Tutte devono stare ≥ 4,5:1 nei due modi.
 COPPIE = [
-    ("inchiostro", "carta", "testo e titoli"), ("inchiostro", "carta-alta", "indice"),
-    ("inchiostro", "carta-bassa", "intestazioni delle tabelle"), ("inchiostro-2", "carta", "testo"),
-    ("inchiostro-2", "carta-alta", "testo nell'indice"), ("inchiostro-2", "carta-bassa", "lingua non scelta"),
-    ("inchiostro-3", "carta", "note"), ("inchiostro-3", "carta-alta", "note nell'indice"),
-    ("primario-testo", "carta", "collegamenti"), ("primario-testo", "carta-alta", "collegamenti nell'indice"),
-    ("carta", "inchiostro", "testo su fondo scuro"), ("inchiostro", "ambra-tenue", "riquadro Bozza"),
-    ("inchiostro-3", "carta-bassa", "note nelle tabelle"), ("primario-testo", "carta-bassa", "collegamenti nelle tabelle"),
+    ("inchiostro", "carta", "testo, titoli e collegamenti"), ("inchiostro", "carta-alta", "tabelle, riquadro Bozza"),
+    ("inchiostro-2", "carta", "testo secondario e lingua non scelta"), ("inchiostro-2", "carta-alta", "note"),
+    ("inchiostro-3", "carta", "note"), ("inchiostro-3", "carta-alta", "note nelle tabelle"),
+    ("carta", "inchiostro", "testo su fondo scuro"),
 ]
+
+# 20: i sei gettoni del sito (note-code\identita-v1: accesso\kit.md §1; Recanati scuro da allegato-identita-v1.md §1).
+GETTONI_KIT = {
+    "chiaro": dict(carta="#f8f1e6", carta_alta="#fffaf2", inchiostro="#23170f", inchiostro_2="#5c4b40",
+                   inchiostro_3="#6f5f53", salvia="#a4432a"),
+    "scuro": dict(carta="#1a120d", carta_alta="#251a14", inchiostro="#f1e8de", inchiostro_2="#c2b3a6",
+                  inchiostro_3="#a19385", salvia="#e48a68"),
+}
+MARCHIO_LARGHEZZE = (360, 900, 1500)
 
 # §5 delle specifiche: parole vietate nel testo visibile delle due pagine nuove. «parole» = parole intere,
 # «radici» = sottostringhe, tutto senza maiuscole.
@@ -523,7 +532,7 @@ def main():
             righe_contrasto.append(f"recanati {modo:6} {fg} su {bg} ({uso}): {r:.2f}")
             if r < 4.5:
                 err(6, f"recanati {modo}: {fg} {tema[fg]} su {bg} {tema[bg]} = {r:.2f} < 4,5 ({uso})")
-        r = contrasto(tema["ambra-testo"], tema["carta"])
+        r = contrasto(tema["inchiostro"], tema["carta"])
         if r < 3:
             err(6, f"recanati {modo}: anello di focus {r:.2f} < 3")
 
@@ -1117,6 +1126,64 @@ def main():
         if ".indice-generato" not in css:
             err(19, "sito.css: nessuna regola per .indice-generato")
 
+    # 20. identità v1 (D-IO)
+    for modo, voluti in GETTONI_KIT.items():
+        if gettoni.RECANATI[modo] != voluti:
+            diversi = sorted(k for k in set(voluti) | set(gettoni.RECANATI[modo])
+                             if gettoni.RECANATI[modo].get(k) != voluti.get(k))
+            err(20, f"gettoni Recanati {modo} diversi dal kit: {diversi}")
+    if css_sito.exists():
+        css = re.sub(r"/\*.*?\*/", "", css_sito.read_text(encoding="utf-8"), flags=re.S)
+        senza_gettoni = re.sub(r"(?<=[{;\s])--[a-z0-9-]+\s*:\s*#[0-9a-fA-F]{6}\s*;", "", css)
+        a_mano = re.findall(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklab|oklch)\(|:\s*(?:white|black)\b", senza_gettoni)
+        if a_mano:
+            err(20, f"sito.css: colori scritti a mano fuori dai gettoni {a_mano}")
+        definite = set(re.findall(r"(--[a-z0-9-]+)\s*:", css))
+        mancanti = sorted(set(re.findall(r"var\((--[a-z0-9-]+)\)", css)) - definite)
+        if mancanti:
+            err(20, f"sito.css: variabili usate e non definite {mancanti}")
+        a = re.search(r"(?m)^a\s*\{([^}]*)\}", css)
+        for regola in ("color: var(--inchiostro);", "text-decoration: underline;", "text-decoration-thickness: 1px;",
+                       "text-underline-offset: 4px;"):
+            if not a or regola not in a.group(1):
+                err(20, f"sito.css: collegamento non come il kit, manca «{regola}»")
+        if re.search(r"font-style\s*:\s*(italic|oblique)", css):
+            err(20, "sito.css: niente corsivo")
+    vecchio = re.compile(r"marchio-(?:chiaro|scuro)(?:-\d+)?\.(?:webp|png|svg)|/immagini/marchio-(?:chiaro|scuro)-")
+    strumenti = [x for x in (RADICE / "strumenti").glob("*.py") if x.name != "controlla.py"]
+    for f_ in [RADICE / p for p in pagine] + [RADICE / "sito.css"] + strumenti:
+        if f_.exists() and vecchio.search(f_.read_text(encoding="utf-8")):
+            err(20, f"{f_.relative_to(RADICE).as_posix()}: usa ancora il marchio vecchio")
+    for f_ in (RADICE / "immagini").glob("*marchio*"):
+        if not f_.name.startswith("marchio-v1-"):
+            err(20, f"file del marchio vecchio ancora nel sito: immagini/{f_.name}")
+    misure_marchio = {}
+    for modo in ("chiaro", "scuro"):
+        for larg in MARCHIO_LARGHEZZE:
+            rel = f"immagini/marchio-v1-{modo}-{larg}.webp"
+            f_ = RADICE / rel
+            dim = dimensioni_webp(f_.read_bytes()) if f_.exists() else None
+            if not dim or dim[0] != larg:
+                err(20, f"{rel}: manca o non è un WebP largo {larg} ({dim})")
+            else:
+                misure_marchio["/" + rel] = dim
+                stampa_info.append(f"marchio {rel}: {dim[0]}×{dim[1]}, {f_.stat().st_size / 1024:.1f} KB")
+    for p in pubblicate:
+        e = analisi[p]
+        marchi = [i for i in e.immagini if "/immagini/marchio-v1-" in i.get("src", "")]
+        if len(marchi) != 1:
+            err(20, f"{p}: {len(marchi)} marchi nuovi, atteso 1")
+        for i in marchi:
+            dim = misure_marchio.get(i["src"])
+            if dim and abs(int(i["height"]) - int(i["width"]) * dim[1] / dim[0]) > 1:
+                err(20, f"{p}: marchio deformato ({i['width']}×{i['height']} contro {dim[0]}×{dim[1]})")
+        if e.icone != ["/favicon-32.png"]:
+            err(20, f"{p}: favicon {e.icone}, attesa /favicon-32.png")
+    fav = RADICE / "favicon-32.png"
+    dati = fav.read_bytes() if fav.exists() else b""
+    if dati[:8] != b"\x89PNG\r\n\x1a\n" or (int.from_bytes(dati[16:20], "big"), int.from_bytes(dati[20:24], "big")) != (32, 32):
+        err(20, "favicon-32.png manca o non è un PNG 32×32")
+
     print("Pagine controllate:", len(pagine))
     print("Contrasti:")
     for r in righe_contrasto:
@@ -1128,10 +1195,10 @@ def main():
         print(f"\n{len(err.voci)} errori; controlli falliti: {', '.join(map(str, falliti))}")
         for n, m in err.voci:
             print(" -", m)
-        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 20)))
+        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 21)))
         return 1
-    print("\nTutti i controlli 1-19 superati.")
-    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 20)))
+    print("\nTutti i controlli 1-20 superati.")
+    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 21)))
     return 0
 
 

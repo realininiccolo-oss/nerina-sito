@@ -1,7 +1,10 @@
 /* Regole di sito.css (sito semplice, §8.1). sito.css = variabili di strumenti/gettoni.py + questo file: lo scrive
    costruisci.py, non si tocca a mano. Un tema (Recanati), chiaro e scuro secondo il telefono; Piazzolla 400 e 600,
    niente corsivo; una colonna di 660 px allineata a sinistra; nessuna ombra, scheda, bolla, sfumatura o animazione:
-   le parti sono separate da spazio o da un filo sottile. */
+   le parti sono separate da spazio o da un filo sottile. Colori: solo i gettoni di gettoni.py e le loro miscele
+   (identità v1, kit.md: collegamenti e fuoco in inchiostro, fili in inchiostro-3 al 30 %). */
+
+:root { --filo: color-mix(in oklab, var(--inchiostro-3) 30%, transparent); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -20,10 +23,10 @@ img, svg { max-width: 100%; }
 picture { display: block; }
 picture img { display: block; height: auto; }
 
-/* collegamenti: sempre sottolineati */
-a { color: var(--primario-testo); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+/* collegamenti: sempre sottolineati, come il kit (§4 «Link e secondari») */
+a { color: var(--inchiostro); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 2px solid var(--ambra-testo); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--inchiostro); outline-offset: 3px; }
 
 .salta { position: absolute; left: 1rem; top: -4rem; padding: .5rem .75rem; background: var(--carta); color: var(--inchiostro); }
 .salta:focus { top: .75rem; }
@@ -56,11 +59,11 @@ main { padding-bottom: 2.5rem; }
 @media (min-width: 700px) { .apertura { font-size: 1.5rem; } }
 .scena { margin: 0 0 2rem; }
 .scena img { width: 100%; max-width: 41.25rem; }
-.riga, .attesa { border-top: 1px solid var(--bordo); padding-top: 1.25rem; margin-top: 1.25rem; }
+.riga, .attesa { border-top: 1px solid var(--filo); padding-top: 1.25rem; margin-top: 1.25rem; }
 .riga h2, .attesa h2 { font-size: 1rem; margin-bottom: .35rem; }
-.stato { border-top: 1px solid var(--bordo); padding-top: 1.25rem; margin-top: 1.25rem; }
+.stato { border-top: 1px solid var(--filo); padding-top: 1.25rem; margin-top: 1.25rem; }
 .play, .stato { color: var(--inchiostro-2); }
-.attesa + .play { border-top: 1px solid var(--bordo); padding-top: 1.25rem; margin-top: 1.25rem; }
+.attesa + .play { border-top: 1px solid var(--filo); padding-top: 1.25rem; margin-top: 1.25rem; }
 .aziende { margin-top: 1.5rem; }
 
 /* pagine di testo (legali) e 404 */
@@ -69,21 +72,21 @@ main { padding-bottom: 2.5rem; }
 .pagina-testo h1, .pagina-404 h1 { font-size: 1.75rem; margin: 1rem 0 .75rem; }
 .pagina-testo h2, .pagina-404 h2 { font-size: 1.25rem; margin: 2rem 0 .6rem; }
 .pagina-testo h3 { font-size: 1.0625rem; margin: 1.5rem 0 .5rem; }
-.pagina-404 section + section { border-top: 1px solid var(--bordo); margin-top: 2rem; }
+.pagina-404 section + section { border-top: 1px solid var(--filo); margin-top: 2rem; }
 .etichetta { font-size: .8125rem; font-weight: 600; border: 1px solid var(--inchiostro-2); padding: 0 .4rem; margin-left: .4rem; vertical-align: .1em; }
-.bozza-pagina { background: var(--ambra-tenue); color: var(--inchiostro); padding: .75rem 1rem; margin: 1rem 0; }
-.indice { border-top: 1px solid var(--bordo); border-bottom: 1px solid var(--bordo); padding: .75rem 0 .25rem; margin: 1.25rem 0 1.5rem; }
+.bozza-pagina { background: var(--carta-alta); color: var(--inchiostro); border: 1px solid var(--inchiostro-3); padding: .75rem 1rem; margin: 1rem 0; }
+.indice { border-top: 1px solid var(--filo); border-bottom: 1px solid var(--filo); padding: .75rem 0 .25rem; margin: 1.25rem 0 1.5rem; }
 .indice-titolo { font-weight: 600; margin-bottom: .4rem; }
 .indice-generato ol { padding-left: 1.5rem; margin-bottom: .5rem; }
 .indice-generato li { margin-bottom: .25rem; line-height: 1.5; }
 .indice ul, .indice ol { margin-bottom: .5rem; }
 .tabella-pubblica { overflow-x: auto; margin: 0 0 1.25rem; }
 table { border-collapse: collapse; width: 100%; font-size: .9375rem; }
-th, td { text-align: left; vertical-align: top; padding: .5rem .6rem; border-bottom: 1px solid var(--bordo); }
-thead th { background: var(--carta-bassa); font-weight: 600; }
+th, td { text-align: left; vertical-align: top; padding: .5rem .6rem; border-bottom: 1px solid var(--filo); }
+thead th { background: var(--carta-alta); font-weight: 600; }
 
 /* piè di pagina */
-.piede { border-top: 1px solid var(--bordo); margin-top: 1rem; }
+.piede { border-top: 1px solid var(--filo); margin-top: 1rem; }
 .piede-in { padding-top: 1.5rem; padding-bottom: 2rem; font-size: .9375rem; color: var(--inchiostro-2); }
 .piede ul { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; }
 .piede li { margin: 0; }
@@ -93,5 +96,5 @@ thead th { background: var(--carta-bassa); font-weight: 600; }
 
 @media print {
   .testata, .piede, .salta { display: none; }
-  body { background: #fff; color: #000; }
+  body { background: transparent; }
 }

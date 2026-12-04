@@ -118,6 +118,9 @@ def testata(lang, url_it, url_en, casa=False):
 
 # Nessun JavaScript, nessun carattere da fuori: Piazzolla locale (lavoro 10) e il foglio di stile del sito (lavoro 11).
 RISORSE = '<link rel="stylesheet" href="/fonti/fonti-v13.css">\n<link rel="stylesheet" href="/sito.css">\n'
+# La favicon dell'identità v1 (D-IO). favicon.svg resta solo perché i <head> di sorgenti/legali/ la nominano.
+ICONA_VECCHIA = '<link rel="icon" href="/favicon.svg" type="image/svg+xml">'
+ICONA = '<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">'
 
 
 def scrivi_css():
@@ -245,6 +248,7 @@ def documento(lang, testa, classe, corpo_html, url_it, url_en, voci, attuale, ca
     # via i fogli di stile dei caratteri e dei temi della v6 (fonti-v12.css, temi.css): restano solo quelli del sito
     testa = re.sub(r'<link rel="stylesheet" href="/(?:fonti|temi)[^"]*">\n', "", testa)
     testa = testa.replace('<link rel="stylesheet" href="/sito.css">\n', RISORSE)
+    testa = testa.replace(ICONA_VECCHIA, ICONA)
     fondo = piede_nuovo(lang, url_it, url_en, attuale)
     return (f'<!doctype html>\n<html lang="{lang}">\n<head>\n{testa}{colori}</head>\n<body class="{classe}">\n'
             f"{testata(lang, url_it, url_en, casa)}\n<main id=\"contenuto\">\n{corpo_html.strip()}\n</main>\n"
