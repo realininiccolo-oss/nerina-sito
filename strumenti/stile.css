@@ -65,6 +65,24 @@ main { padding-bottom: 2.5rem; }
 .attesa + .play { border-top: 1px solid var(--filo); padding-top: 1.25rem; margin-top: 1.25rem; }
 .aziende { margin-top: 1.5rem; }
 
+/* pulsanti (kit §2: 17/22, +0,04 em): pieno in salvia con testo carta, l'altro col filo d'inchiostro */
+.azioni { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 1rem; margin: 0 0 1.5rem; }
+.pulsante {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; min-width: 10rem;
+  padding: .7rem 1.5rem; border: 1.5px solid var(--inchiostro); border-radius: 999px;
+  color: var(--inchiostro); text-decoration: none; font-weight: 600; font-size: 1.0625rem; line-height: 1.3;
+  letter-spacing: .04em;
+}
+.pulsante:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.pulsante-pieno { background: var(--salvia); border-color: var(--salvia); color: var(--carta); }
+/* «Iscriviti» (lavoro 01 del 5/12): testo corto al centro, segnaposto dell'illustrazione come nell'app */
+.pagina-attesa main { text-align: center; padding-top: 1rem; }
+.pagina-attesa h1 { font-size: 1.75rem; margin: 1rem 0 0; }
+.posto-illustrazione {
+  width: 15rem; height: 12.5rem; margin: 2.5rem auto 2.75rem; border: 1.5px dashed var(--inchiostro-3); border-radius: .625rem;
+}
+.pagina-attesa .azioni { margin: 1.5rem 0; }
+.pagina-attesa .nota { color: var(--inchiostro-2); font-size: .9375rem; }
 /* pagine di testo (legali) e 404 */
 .pagina-testo { line-height: 1.75; }
 .pagina-testo li { margin-bottom: .5rem; }
@@ -91,6 +109,11 @@ thead th { background: var(--carta-alta); font-weight: 600; }
 .piede li { margin: 0; }
 .piede a[aria-current="page"] { color: var(--inchiostro); }
 .lingua-piede { margin: -.75rem 0 .25rem -.75rem; }
+/* piè di pagina corto (home e «Iscriviti»): una riga piccola, al centro */
+.piede-corto { border-top: 0; margin-top: 0; padding: 1rem 1.25rem 2rem; font-size: .875rem; }
+.piede-corto ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1.25rem; }
+.piede-corto li { margin: 0; }
+.piede-corto a { color: var(--inchiostro-2); }
 .editore, .indirizzo { margin-bottom: .5rem; }
 
 @media print {

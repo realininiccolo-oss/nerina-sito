@@ -133,6 +133,14 @@ def e(testo):
     return html.escape(testo, quote=True)
 
 
+def piede_corto(lang, attuale):
+    """Piè di pagina di home e «Iscriviti» (lavoro 01 del 5/12): una riga sola con tre pagine legali."""
+    c = CHROME[lang]
+    li = "".join(f'<li><a href="{h}"{" aria-current=\"page\"" if h == attuale else ""}>{e(t)}</a></li>'
+                 for h, t in testi.PIEDE_CORTO[0 if lang == "it" else 1])
+    return f'<footer class="piede piede-corto"><nav aria-label="{c["pagine"]}"><ul>{li}</ul></nav></footer>'
+
+
 def piede_nuovo(lang, url_it, url_en, attuale):
     """Piè di pagina del §4.1-4.2: home, 404, «Per le aziende» e (lavoro 13) le dieci pagine legali."""
     k = 0 if lang == "it" else 1
@@ -201,6 +209,30 @@ def pagina_casa(lang, aff):
                      casa=True)
 
 
+def pagina_attesa(lang, aff):
+    """«Iscriviti» it o en (lavoro 01 del 5/12): la lista d'attesa. Testi del blocco «Lista d'attesa» della home di prima
+    (§A.2, nota di @legale del 2/12); il collegamento mailto diventa un pulsante. L'app non ha un'illustrazione per la
+    lista d'attesa (mobile/src/componenti/kit/Pagina.tsx, PostoIllustrazione: un riquadro tratteggiato): qui lo stesso
+    segnaposto, finché Design non la disegna."""
+    k = 0 if lang == "it" else 1
+    H, T = testi.HOME, testi.ATTESA
+    url_it, url_en = T["percorso"]
+    if not all((aff.get(s) or {}).get("stato") == "vera" for s in ("A8",)):
+        sys.exit("A8 non è vera: la pagina «Iscriviti» afferma che serve un invito")
+    testa = ('<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+             '<meta name="color-scheme" content="light dark">\n'
+             f'<title>{e(T["titolo"][k])}</title>\n'
+             f'<link rel="alternate" hreflang="it" href="https://nerina.eu{url_it}">\n'
+             f'<link rel="alternate" hreflang="en" href="https://nerina.eu{url_en}">\n'
+             f'<link rel="alternate" hreflang="x-default" href="https://nerina.eu{url_it}">\n'
+             '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="/sito.css">\n')
+    corpo = (f'<h1>{e(H["attesa_titolo"][k])}</h1>\n<div class="posto-illustrazione" aria-hidden="true"></div>\n'
+             f'<p>{e(H["attesa_testo"][k])}</p>\n'
+             f'<p class="azioni"><a class="pulsante pulsante-pieno" href="{H["attesa_href"][k]}">{e(H["attesa_link"][k])}</a></p>\n'
+             f'<p class="nota">{e(H["attesa_nota"][k])}</p>')
+    return documento(lang, testa, "pagina-attesa", corpo, url_it, url_en, None, url_it if k == 0 else url_en, corto=True)
+
+
 def pagina_aziende(lang, aff):
     """«Per le aziende» it o en (§4.3-4.4, §A.4). Una voce con una sigla non `vera` in affermazioni.json esce; se di un
     elenco non resta niente esce anche il suo titolo (§0: non si riscrive). Nessuna tabella, nessun importo."""
@@ -236,8 +268,9 @@ def pagina_aziende(lang, aff):
                      url_it if k == 0 else url_en)
 
 
-def documento(lang, testa, classe, corpo_html, url_it, url_en, voci, attuale, casa=False):
-    """`voci` non si usa più (lavoro 13): tutte le pagine hanno il piè di pagina nuovo del §4.1-4.2."""
+def documento(lang, testa, classe, corpo_html, url_it, url_en, voci, attuale, casa=False, corto=False):
+    """`voci` non si usa più (lavoro 13). Piè di pagina: corto (una riga) su home e «Iscriviti» (lavoro 01 del 5/12),
+    quello del §4.1-4.2 sulle altre pagine."""
     colori = (f'<meta name="theme-color" content="{g_gettoni.RECANATI["chiaro"]["carta"]}" '
               'media="(prefers-color-scheme: light)">\n'
               f'<meta name="theme-color" content="{g_gettoni.RECANATI["scuro"]["carta"]}" '
@@ -246,7 +279,7 @@ def documento(lang, testa, classe, corpo_html, url_it, url_en, voci, attuale, ca
     testa = re.sub(r'<link rel="stylesheet" href="/(?:fonti|temi)[^"]*">\n', "", testa)
     testa = testa.replace('<link rel="stylesheet" href="/sito.css">\n', RISORSE)
     testa = testa.replace(ICONA_VECCHIA, ICONA)
-    fondo = piede_nuovo(lang, url_it, url_en, attuale)
+    fondo = piede_corto(lang, attuale) if corto else piede_nuovo(lang, url_it, url_en, attuale)
     return (f'<!doctype html>\n<html lang="{lang}">\n<head>\n{testa}{colori}</head>\n<body class="{classe}">\n'
             f"{testata(lang, url_it, url_en, casa)}\n<main id=\"contenuto\">\n{corpo_html.strip()}\n</main>\n"
             f"{fondo}\n</body>\n</html>\n")
@@ -295,7 +328,7 @@ def pagina_404():
 def scrivi_sitemap_robots():
     """sitemap.xml: ogni pagina senza noindex, con la sorella (hreflang); robots.txt (§7). Una pagina è fuori se il suo
     file ha <meta name="robots" content="noindex">: si legge dai file già scritti."""
-    coppie = [("/", "/en/"), ("/informativa/", "/en/informativa/"), ("/termini/", "/en/terms/"),
+    coppie = [("/", "/en/"), testi.ATTESA["percorso"], ("/informativa/", "/en/informativa/"), ("/termini/", "/en/terms/"),
               ("/contatti/", "/en/contact/"), ("/elimina-account/", "/en/delete-account/"),
               ("/sicurezza-minori/", "/en/child-safety/"), ("/aziende/", "/en/business/")]
     righe = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -336,6 +369,11 @@ def main():
     for lang, p in (("it", "index.html"), ("en", "en/index.html")):
         (RADICE / p).parent.mkdir(parents=True, exist_ok=True)
         (RADICE / p).write_text(pagina_casa(lang, aff), encoding="utf-8", newline="\n")
+        print("scritta", p)
+    for lang, url in zip(("it", "en"), testi.ATTESA["percorso"]):
+        p = url.lstrip("/") + "index.html"
+        (RADICE / p).parent.mkdir(parents=True, exist_ok=True)
+        (RADICE / p).write_text(pagina_attesa(lang, aff), encoding="utf-8", newline="\n")
         print("scritta", p)
     for lang, p in (("it", "aziende/index.html"), ("en", "en/business/index.html")):
         (RADICE / p).parent.mkdir(parents=True, exist_ok=True)

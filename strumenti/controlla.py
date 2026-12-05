@@ -10,12 +10,12 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
    Un segnaposto «[?]» o «[da completare]» in una pagina vuole il noindex.
 5. Testo visibile di <main> delle 10 pagine legali uguale a sorgenti/legali/ (salvo le frasi col nome); la home ha la
    riga di Nerina Devs.
-6. Contrasto ≥ 4,5:1 per testo e link, chiaro e scuro (gettoni Recanati di strumenti/gettoni.py).
+6. Contrasto ≥ 4,5:1 per testo, link e pulsanti pieni, chiaro e scuro (gettoni Recanati di strumenti/gettoni.py).
 7. Lingua e hreflang: <html lang>, hreflang it/en/x-default. [test cambiato, lavoro 01 del 5/12] Il selettore è una
    bandiera sola, senza sigle: un collegamento alla pagina sorella nell'altra lingua, con hreflang e l'etichetta
    «English» o «Italiano».
-8. Parità it/en di home e «Per le aziende»: stessi blocchi, stesso ordine.
-9. Parole vietate del §5 nelle due pagine nuove (home, «Per le aziende»), it ed en.
+8. Parità it/en di home, «Iscriviti» e «Per le aziende»: stessi blocchi, stesso ordine.
+9. Parole vietate del §5 nelle pagine nuove (home, «Iscriviti», «Per le aziende»), it ed en.
 10. Ogni frase con sigla presente nelle pagine è `vera` in strumenti/affermazioni.json (frasi in strumenti/testi.py).
 11. §A.4: «Per le aziende» senza tabella né importi, con l'avviso B9, la frase del prezzo e l'etichetta Bozza/Draft.
 12. Con config.APP_WEB vuoto nessun href verso /accedi o /registrati; con PLAY_PUBBLICA False nessun href a Google Play.
@@ -36,6 +36,9 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
 20. Identità v1 (D-IO, 4/12): i gettoni sono quelli di identita-v1 (kit.md; lo scuro dall'allegato §1) e in sito.css
     non c'è nessun altro colore; collegamenti in inchiostro sottolineati come il kit; niente corsivo; marchio nuovo
     (marchio-v1-*) e nessuna traccia del vecchio; favicon-32.png.
+21. «Iscriviti» (lavoro 01 del 5/12): titolo, h1 «Lista d'attesa», il segnaposto dell'illustrazione, il testo, il
+    pulsante mailto con l'oggetto già scritto, poi la nota sull'email identica a quella di prima (dove si raccolgono i
+    dati); c'è solo se A8 è `vera`; nessun modulo; piè di pagina corto.
 """
 import html.parser
 import json
@@ -59,9 +62,10 @@ PAGINE_LEGALI = [
 ]
 HOME = ["index.html", "en/index.html"]
 AZIENDE = ["aziende/index.html", "en/business/index.html"]
-NUOVE = HOME + AZIENDE
+ATTESA = [u.lstrip("/") + "index.html" for u in testi.ATTESA["percorso"]]
+NUOVE = HOME + ATTESA + AZIENDE
 # La pagina sorella di ogni pagina (it ↔ en).
-SORELLA = {"index.html": "en/index.html", "aziende/index.html": "en/business/index.html",
+SORELLA = {"index.html": "en/index.html", "aziende/index.html": "en/business/index.html", ATTESA[0]: ATTESA[1],
            "contatti/index.html": "en/contact/index.html", "elimina-account/index.html": "en/delete-account/index.html",
            "sicurezza-minori/index.html": "en/child-safety/index.html", "informativa/index.html": "en/informativa/index.html",
            "termini/index.html": "en/terms/index.html"}
@@ -100,6 +104,7 @@ COPPIE = [
     ("inchiostro-2", "carta", "testo secondario e lingua non scelta"), ("inchiostro-2", "carta-alta", "note"),
     ("inchiostro-3", "carta", "note"), ("inchiostro-3", "carta-alta", "note nelle tabelle"),
     ("carta", "inchiostro", "testo su fondo scuro"),
+    ("carta", "salvia", "testo dei pulsanti pieni (lavoro 01 del 5/12)"),
 ]
 
 # 20: i sei gettoni del sito (note-code\identita-v1: accesso\kit.md §1; Recanati scuro da allegato-identita-v1.md §1).
@@ -507,11 +512,28 @@ def main():
         err(4, "manca 404.html")
 
     # 5. testo visibile
+    # 5. testo visibile
     for p, riga in (("index.html", ED_IT), ("en/index.html", ED_EN)):
         if p not in analisi:
             err(5, f"manca {p}")
         elif riga not in testo_pagina(analisi[p]):
             err(5, f"{p}: manca la riga «{riga[:40]}…»")
+    for p in ATTESA:
+        if p not in analisi:
+            err(5, f"manca {p}")
+            continue
+        lg = 1 if p.startswith("en/") else 0
+        c = re.search(r'<footer class="piede piede-corto"><nav aria-label="[^"]+"><ul>((?:<li>.*?</li>)+)</ul></nav></footer>',
+                      (RADICE / p).read_text(encoding="utf-8"), re.S)
+        voci = re.findall(r'<li><a href="([^"]+)"[^>]*>([^<]+)</a></li>', c.group(1)) if c else []
+        attese = [(h, html.escape(x, quote=True)) for h, x in testi.PIEDE_CORTO[lg]]
+        if voci != attese:
+            err(5, f"{p}: piè di pagina {voci}, atteso solo il piè corto {attese}")
+        if (RADICE / p).read_text(encoding="utf-8").count("<footer") != 1:
+            err(5, f"{p}: più di un piè di pagina")
+        for riga in (ED_IT, ED_EN):
+            if riga in testo_pagina(analisi[p]):
+                err(5, f"{p}: nel piè corto non va la riga «{riga[:40]}…»")
     for p in PAGINE_LEGALI:
         if p not in analisi or SORGENTI + p not in analisi:
             continue                                    # già segnalato dal controllo 4
@@ -578,7 +600,7 @@ def main():
             err(7, f"manca la pagina {p}")
 
     # 8. parità it/en delle due pagine nuove
-    for it, en in (("index.html", "en/index.html"), ("aziende/index.html", "en/business/index.html")):
+    for it, en in (("index.html", "en/index.html"), tuple(ATTESA), ("aziende/index.html", "en/business/index.html")):
         if it not in analisi or en not in analisi:
             err(8, f"manca {it if it not in analisi else en}")
             continue
@@ -1194,6 +1216,38 @@ def main():
     if dati[:8] != b"\x89PNG\r\n\x1a\n" or (int.from_bytes(dati[16:20], "big"), int.from_bytes(dati[20:24], "big")) != (32, 32):
         err(20, "favicon-32.png manca o non è un PNG 32×32")
 
+    # 21. «Iscriviti» (lavoro 01 del 5/12)
+    for p in ATTESA:
+        if p not in analisi:
+            err(21, f"manca la pagina {p}")
+            continue
+        lg = 1 if p.startswith("en/") else 0
+        e = analisi[p]
+        grezzo = (RADICE / p).read_text(encoding="utf-8")
+        seq, moduli = sequenza(grezzo)
+        if not vera(("A8",)):
+            err(21, f"{p}: A8 non è `vera`: la pagina afferma che serve un invito")
+        if normalizza(e.titolo) != normalizza(testi.ATTESA["titolo"][lg]):
+            err(21, f"{p}: <title> «{e.titolo}»")
+        if [tx for lv, tx in e.titoli if lv == 1] != [H["attesa_titolo"][lg]]:
+            err(21, f"{p}: <h1> diverso da «{H['attesa_titolo'][lg]}»")
+        if moduli:
+            err(21, f"{p}: {moduli} elementi di modulo")
+        voluto = " ".join([H["attesa_titolo"][lg], normalizza(H["attesa_testo"][lg]), f"[[a {H['attesa_href'][lg]}]]",
+                           normalizza(H["attesa_link"][lg]), normalizza(H["attesa_nota"][lg])])
+        if seq != voluto:
+            err(21, f"{p}: in <main> «{seq[:120]}…», atteso «{voluto[:120]}…»")
+        if f'<a class="pulsante pulsante-pieno" href="{H["attesa_href"][lg]}">' not in grezzo:
+            err(21, f"{p}: il mailto non è un pulsante")
+        oggetto = re.search(r"subject=([^&]+)", H["attesa_href"][lg])
+        from urllib.parse import unquote
+        if not oggetto or unquote(oggetto.group(1)) not in H["attesa_testo"][lg]:
+            err(21, f"{p}: l'oggetto del mailto non è quello scritto nel testo")
+        if '<div class="posto-illustrazione" aria-hidden="true"></div>' not in grezzo:
+            err(21, f"{p}: manca il segnaposto dell'illustrazione")
+        if e.noindex:
+            err(21, f"{p}: ha il noindex")
+
     print("Pagine controllate:", len(pagine))
     print("Contrasti:")
     for r in righe_contrasto:
@@ -1205,10 +1259,10 @@ def main():
         print(f"\n{len(err.voci)} errori; controlli falliti: {', '.join(map(str, falliti))}")
         for n, m in err.voci:
             print(" -", m)
-        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 21)))
+        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 22)))
         return 1
-    print("\nTutti i controlli 1-20 superati.")
-    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 21)))
+    print("\nTutti i controlli 1-21 superati.")
+    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 22)))
     return 0
 
 

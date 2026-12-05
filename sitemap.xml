@@ -13,6 +13,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/"/>
   </url>
   <url>
+    <loc>https://nerina.eu/lista-attesa/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/lista-attesa/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/waiting-list/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/lista-attesa/"/>
+  </url>
+  <url>
+    <loc>https://nerina.eu/en/waiting-list/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/lista-attesa/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/waiting-list/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/lista-attesa/"/>
+  </url>
+  <url>
     <loc>https://nerina.eu/informativa/</loc>
     <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/informativa/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/informativa/"/>

@@ -205,5 +205,18 @@ AZIENDE = dict(
     scrivici_href="mailto:support@nerina.eu",
 )
 
+# Lavoro 01 del 5/12: la pagina «Iscriviti» (lista d'attesa). Nessun testo nuovo: titolo, testo, collegamento e nota sono
+# quelli del blocco «Lista d'attesa» della home di prima (HOME, §A.2 e nota di @legale del 2/12); il collegamento diventa
+# un pulsante.
+ATTESA = dict(
+    percorso=("/lista-attesa/", "/en/waiting-list/"),
+    titolo=("Lista d'attesa · Nerina", "Waiting list · Nerina"),
+)
+
+# Lavoro 01 del 5/12: il piè di pagina corto di home e «Iscriviti» (una riga: tre pagine legali, nomi di PIEDE).
+PIEDE_CORTO = ([("/informativa/", "Informativa"), ("/termini/", "Termini"), ("/elimina-account/", "Elimina l'account")],
+               [("/en/informativa/", "Privacy notice"), ("/en/terms/", "Terms"),
+                ("/en/delete-account/", "Delete your account")])
+
 # La bandiera della lingua (lavoro 01 del 5/12): una sola, quella dell'altra lingua, con il suo nome come etichetta.
 LINGUE = {"it": "Italiano", "en": "English"}
