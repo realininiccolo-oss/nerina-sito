@@ -11,7 +11,9 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
 5. Testo visibile di <main> delle 10 pagine legali uguale a sorgenti/legali/ (salvo le frasi col nome); la home ha la
    riga di Nerina Devs.
 6. Contrasto ≥ 4,5:1 per testo e link, chiaro e scuro (gettoni Recanati di strumenti/gettoni.py).
-7. Lingua e hreflang: <html lang>, hreflang it/en/x-default, il selettore porta alla pagina sorella.
+7. Lingua e hreflang: <html lang>, hreflang it/en/x-default. [test cambiato, lavoro 01 del 5/12] Il selettore è una
+   bandiera sola, senza sigle: un collegamento alla pagina sorella nell'altra lingua, con hreflang e l'etichetta
+   «English» o «Italiano».
 8. Parità it/en di home e «Per le aziende»: stessi blocchi, stesso ordine.
 9. Parole vietate del §5 nelle due pagine nuove (home, «Per le aziende»), it ed en.
 10. Ogni frase con sigla presente nelle pagine è `vera` in strumenti/affermazioni.json (frasi in strumenti/testi.py).
@@ -553,14 +555,22 @@ def main():
         for h, url in (("it", url_it), ("en", url_en), ("x-default", url_it)):
             if alt.get(h) != url:
                 err(7, f"{p}: hreflang {h} = {alt.get(h)!r}, atteso {url!r}")
-        # Lavoro 11: ogni voce di ogni selettore (testata e piè di pagina), non solo l'ultima.
-        for h, url in (("it", url_it), ("en", url_en)):
-            voci_h = [solo_percorso(href) for hh, href in e.lingua if hh == h]
-            if not voci_h:
-                err(7, f"{p}: il selettore di lingua non ha la voce {h}")
-            for v in voci_h:
-                if v != url:
-                    err(7, f"{p}: il selettore di lingua porta {h} a {v!r}, atteso {url!r}")
+        # Lavoro 01 del 5/12: ogni selettore (testata e piè di pagina) è una bandiera sola, verso l'altra lingua.
+        altra, url_altra = ("en", url_en) if atteso == "it" else ("it", url_it)
+        navi = re.findall(r'<nav class="lingua[^"]*" aria-label="Lingua · Language">(.*?)</nav>',
+                          (RADICE / p).read_text(encoding="utf-8"), re.S)
+        if not navi:
+            err(7, f"{p}: nessun selettore di lingua")
+        for nav in navi:
+            a = re.findall(r'<a href="([^"]+)" hreflang="([^"]+)" lang="([^"]+)" aria-label="([^"]+)">(.*?)</a>', nav, re.S)
+            if len(a) != 1 or nav.count("<a ") != 1:
+                err(7, f"{p}: il selettore deve avere un solo collegamento (la bandiera dell'altra lingua): {nav[:80]!r}")
+                continue
+            href, hl, lg_, nome, dentro = a[0]
+            if (solo_percorso(href), hl, lg_, nome) != (url_altra, altra, altra, testi.LINGUE[altra]):
+                err(7, f"{p}: bandiera ({href}, {hl}, {nome}), attesa ({url_altra}, {altra}, {testi.LINGUE[altra]})")
+            if re.sub(r"<svg\b.*?</svg>", "", dentro, flags=re.S).strip():
+                err(7, f"{p}: accanto alla bandiera c'è del testo (niente sigle IT / EN)")
         if sorella not in analisi:
             err(7, f"{p}: manca la pagina sorella {sorella}")
     for p in NUOVE:

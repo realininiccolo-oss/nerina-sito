@@ -97,14 +97,11 @@ def parti(testo):
 
 
 def selettore(lang, url_it, url_en, classe="lingua"):
-    """Selettore della lingua: due voci con bandiera, quella attuale segnata."""
-    voci = []
-    for codice, url, nome, bandiera in (("it", url_it, "Italiano", g.bandiera("it")),
-                                        ("en", url_en, "English", g.bandiera("en"))):
-        attuale = codice == lang
-        voci.append(f'<a href="{url}" hreflang="{codice}" lang="{codice}" aria-label="{nome}"'
-                    f'{" aria-current=\"true\"" if attuale else ""}>{bandiera}<span>{codice.upper()}</span></a>')
-    return f'<nav class="{classe}" aria-label="Lingua · Language">{"".join(voci)}</nav>'
+    """La lingua (lavoro 01 del 5/12): solo la bandiera dell'altra lingua, nessuna sigla; un tocco porta alla stessa
+    pagina nell'altra lingua. Etichetta: il nome della lingua («English» / «Italiano»)."""
+    altra, url = ("en", url_en) if lang == "it" else ("it", url_it)
+    return (f'<nav class="{classe}" aria-label="Lingua · Language"><a href="{url}" hreflang="{altra}" lang="{altra}" '
+            f'aria-label="{testi.LINGUE[altra]}">{g.bandiera(altra)}</a></nav>')
 
 
 def testata(lang, url_it, url_en, casa=False):

@@ -204,3 +204,6 @@ AZIENDE = dict(
                "support@nerina.eu", ".")),
     scrivici_href="mailto:support@nerina.eu",
 )
+
+# La bandiera della lingua (lavoro 01 del 5/12): una sola, quella dell'altra lingua, con il suo nome come etichetta.
+LINGUE = {"it": "Italiano", "en": "English"}

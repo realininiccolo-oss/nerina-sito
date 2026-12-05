@@ -45,11 +45,10 @@ main { padding-bottom: 2.5rem; }
 .marchio { display: block; line-height: 0; }
 .marchio .logo img { width: 8.5rem; }
 
-/* lingua: bandiera piccola e sigla */
-.lingua { display: flex; gap: .9rem; }
-.lingua a { display: inline-flex; align-items: center; gap: .35rem; color: var(--inchiostro-2); font-size: .9375rem; }
-.lingua a[aria-current] { color: var(--inchiostro); font-weight: 600; }
-.bandiera { width: 1rem; height: 1rem; flex: none; }
+/* lingua: solo la bandiera dell'altra lingua, in un'area di tocco di 44 px */
+.lingua { display: flex; }
+.lingua a { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; }
+.bandiera { width: 1.5rem; height: 1.5rem; flex: none; }
 
 /* home */
 .logo-casa img { width: 15rem; }
@@ -91,7 +90,7 @@ thead th { background: var(--carta-alta); font-weight: 600; }
 .piede ul { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; }
 .piede li { margin: 0; }
 .piede a[aria-current="page"] { color: var(--inchiostro); }
-.lingua-piede { margin-bottom: 1rem; }
+.lingua-piede { margin: -.75rem 0 .25rem -.75rem; }
 .editore, .indirizzo { margin-bottom: .5rem; }
 
 @media print {
