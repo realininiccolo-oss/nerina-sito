@@ -165,7 +165,7 @@ def affermazioni():
 def pagina_casa(lang, aff):
     """Home it o en (lavoro 01 del 5/12, Niccolò): l'illustrazione del passero dal bordo in alto, a tutta larghezza, con
     sopra solo la scritta «nerina»; sotto la riga A1 (se `vera`) e due pulsanti, Accedi (Google Play) e Iscriviti (la
-    lista d'attesa). Il passero sta nella posa ferma dello stato «attesa»."""
+    lista d'attesa). Il passero si muove con /passero.js (livelli piena, semplice, ferma)."""
     k = 0 if lang == "it" else 1
     H = testi.HOME
     vera = lambda sigle: all((aff.get(s) or {}).get("stato") == "vera" for s in sigle)
@@ -178,7 +178,7 @@ def pagina_casa(lang, aff):
              '<link rel="alternate" hreflang="en" href="https://nerina.eu/en/">\n'
              '<link rel="alternate" hreflang="x-default" href="https://nerina.eu/">\n'
              '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="/sito.css">\n'
-             '<link rel="stylesheet" href="/passero.css">\n')
+             '<link rel="stylesheet" href="/passero.css">\n<script src="/passero.js" defer></script>\n')
     scritta = (pathlib.Path(__file__).parent / "scritta.svg").read_text(encoding="utf-8").strip()
     parti = [f'<div class="eroe"><div class="scena" role="img" aria-label="{e(H["alt_scena"][k])}">{passero.html()}</div>'
              f'<h1 class="scritta">{scritta}<span class="nascosto">{e(H["h1"][k])}</span></h1></div>',
@@ -361,7 +361,7 @@ def main():
         (RADICE / p).write_text(pagina_attesa(lang, aff), encoding="utf-8", newline="\n")
         print("scritta", p)
     passero.scrivi()
-    print("scritto passero.css")
+    print("scritti passero.css e passero.js")
     for lang, p in (("it", "aziende/index.html"), ("en", "en/business/index.html")):
         (RADICE / p).parent.mkdir(parents=True, exist_ok=True)
         (RADICE / p).write_text(pagina_aziende(lang, aff), encoding="utf-8", newline="\n")

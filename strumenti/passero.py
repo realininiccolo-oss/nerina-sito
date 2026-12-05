@@ -5,7 +5,7 @@ note-code\\sito-2026-12-05\\01-colori.py e 01-scena.py, che scrivono:
 - immagini/scena/recanati-{chiaro,scuro}.svg (livelli fermi della pagina Passero e piedistallo, colori già calcolati);
 - strumenti/passero.svg (le parti annidate, colori var(--p-…)), passero-colori.json, moto-attesa.json.
 Qui: il passero dentro la pagina con la posa ferma dello stato «attesa» già scritta (senza JavaScript, o con il
-movimento ridotto, si vede quella), /passero.css (i colori, chiaro e scuro).
+movimento ridotto, si vede quella), /passero.css (i colori, chiaro e scuro) e /passero.js (il movimento).
 """
 import json
 import pathlib
@@ -108,6 +108,16 @@ def css():
             f"@media (prefers-color-scheme: dark){{.passero{{{blocco('scuro')}}}}}\n")
 
 
+def js():
+    dati = moto()
+    dati = {k: dati[k] for k in ("fonte", "curve", "posa_zero", "posa", "ampiezza", "attesa")}
+    testo = (QUI / "passero-motore.js").read_text(encoding="utf-8")
+    if testo.count("/*DATI*/null") != 1:
+        raise SystemExit("strumenti/passero-motore.js: manca /*DATI*/null")
+    return testo.replace("/*DATI*/null", json.dumps(dati, ensure_ascii=False, separators=(",", ":")))
+
+
 def scrivi():
     (RADICE / "passero.css").write_text(css(), encoding="utf-8", newline="\n")
+    (RADICE / "passero.js").write_text(js(), encoding="utf-8", newline="\n")
 

@@ -3,8 +3,9 @@
 Uso: uv run --no-project python -X utf8 strumenti/controlla.py   (dalla radice del repository). Esce con 1 se un
 controllo fallisce. Ogni errore è scritto con il numero del controllo fra parentesi quadre.
 1. Il nome del titolare compare solo in informativa e termini (it, en).
-2. Nessuna risorsa fuori da nerina.eu: zero <script>, zero <style>, zero style= in linea, nessun @import o url()
-   esterno nel CSS, nessun sito.js.
+2. Nessuna risorsa fuori da nerina.eu: zero <style>, zero style= in linea, nessun @import o url() esterno nel CSS,
+   nessun sito.js. <script>: solo <script src="/passero.js" defer> nelle due home (lavoro 01 del 5/12: il passero si
+   muove), senza testo dentro; passero.js senza indirizzi, richieste di rete, cookie o memoria del browser.
 3. Ogni collegamento interno, ogni immagine (src, srcset) e ogni ancora porta a qualcosa che esiste.
 4. noindex = quello di sorgenti/legali/ + 404.html + «Per le aziende» (se config.AZIENDE_NOINDEX); la home no.
    Un segnaposto «[?]» o «[da completare]» in una pagina vuole il noindex.
@@ -48,6 +49,9 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
 21. «Iscriviti» (lavoro 01 del 5/12): titolo, h1 «Lista d'attesa», il segnaposto dell'illustrazione, il testo, il
     pulsante mailto con l'oggetto già scritto, poi la nota sull'email identica a quella di prima (dove si raccolgono i
     dati); c'è solo se A8 è `vera`; nessun modulo; piè di pagina corto.
+22. Il passero (lavoro 01 del 5/12): nella home la posa ferma dello stato «attesa» è già scritta (senza JavaScript o con
+    il movimento ridotto si vede quella); passero.js ascolta prefers-reduced-motion e ha i dati di
+    strumenti/moto-attesa.json; tutti i gruppi che muove esistono.
 """
 import gzip
 import html.parser
@@ -448,9 +452,20 @@ def main():
             err(1, f"nome assente in {p} (deve restare: art. 13 GDPR)")
 
     # 2. nessuno script, nessuno stile in linea, nessuna risorsa esterna
+    SCRIPT_AMMESSO = ' src="/passero.js" defer'
     for p, e in analisi.items():
-        if e.n_script:
-            err(2, f"<script> in {p}")
+        script = re.findall(r"<script\b([^>]*)>(.*?)</script>", (RADICE / p).read_text(encoding="utf-8"), re.S)
+        ammessi = [s for s in script if p in HOME and s == (SCRIPT_AMMESSO, "")]
+        if len(script) != len(ammessi) or e.n_script != len(script) or len(ammessi) > 1:
+            err(2, f"<script> in {p} (ammesso solo <script{SCRIPT_AMMESSO}></script> nelle home): {script!r:.120}")
+    js = RADICE / "passero.js"
+    if not js.exists():
+        err(2, "manca passero.js")
+    else:
+        for vietato in ("http", "fetch(", "XMLHttpRequest", "sendBeacon", "WebSocket", "document.cookie", "localStorage",
+                        "sessionStorage", "indexedDB", "import(", "eval(", "new Function"):
+            if vietato in js.read_text(encoding="utf-8"):
+                err(2, f"passero.js: «{vietato}» (niente rete, niente memoria del browser)")
         if e.n_style:
             err(2, f"<style> o style= in {p}")
         for tag, k, v in e.link:
@@ -1234,6 +1249,27 @@ def main():
         if e.noindex:
             err(21, f"{p}: ha il noindex")
 
+    # 22. il passero (lavoro 01 del 5/12)
+    giusto = passero.html()
+    for p in HOME:
+        if p in analisi and giusto not in (RADICE / p).read_text(encoding="utf-8"):
+            err(22, f"{p}: il passero non è quello di strumenti/passero.svg con la posa ferma dell'attesa")
+    pj = RADICE / "passero.js"
+    if pj.exists():
+        testo_js = pj.read_text(encoding="utf-8")
+        if testo_js != passero.js():
+            err(22, "passero.js diverso da strumenti/passero-motore.js + moto-attesa.json (rifare costruisci.py)")
+        if 'matchMedia("(prefers-reduced-motion: reduce)")' not in testo_js:
+            err(22, "passero.js non ascolta prefers-reduced-motion")
+        lista = re.search(r'\[("volo".*?)\]\.forEach', testo_js, re.S)
+        for nome in re.findall(r'"([a-z0-9-]+)"', lista.group(1) if lista else ""):
+            if f'<g id="p-{nome}"' not in giusto:
+                err(22, f"passero.js muove p-{nome}, che nel passero non c'è")
+        if not lista:
+            err(22, "passero.js: manca l'elenco dei gruppi")
+    if pc.exists() and pc.read_text(encoding="utf-8") != passero.css():
+        err(22, "passero.css diverso da strumenti/passero-colori.json (rifare costruisci.py)")
+
     print("Pagine controllate:", len(pagine))
     print("Contrasti:")
     for r in righe_contrasto:
@@ -1245,10 +1281,10 @@ def main():
         print(f"\n{len(err.voci)} errori; controlli falliti: {', '.join(map(str, falliti))}")
         for n, m in err.voci:
             print(" -", m)
-        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 22)))
+        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 23)))
         return 1
-    print("\nTutti i controlli 1-21 superati.")
-    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 22)))
+    print("\nTutti i controlli 1-22 superati.")
+    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 23)))
     return 0
 
 
