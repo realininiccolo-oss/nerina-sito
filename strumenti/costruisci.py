@@ -105,10 +105,21 @@ def selettore(lang, url_it, url_en, classe="lingua"):
             f'aria-label="{testi.LINGUE[altra]}">{g.bandiera(altra)}</a></nav>')
 
 
-def testata(lang, url_it, url_en, casa=False):
-    """Marchio piccolo a sinistra e lingua a destra; sulla home solo la lingua (il marchio grande apre <main>)."""
+def scritta():
+    """La scritta «nerina», senza il passero del marchio: la stessa della home e della testata di «Iscriviti»."""
+    return (pathlib.Path(__file__).parent / "scritta.svg").read_text(encoding="utf-8").strip()
+
+
+def testata(lang, url_it, url_en, casa=False, solo_scritta=False):
+    """Marchio piccolo a sinistra e lingua a destra; sulla home solo la lingua (la scritta sta sopra l'illustrazione);
+    su «Iscriviti» la scritta al centro, senza il passero del marchio, e la lingua a destra (D-JC)."""
     c = CHROME[lang]
-    marchio = "" if casa else g.marchio(c["casa"], c["marchio"]) + "\n"
+    if casa:
+        marchio = ""
+    elif solo_scritta:
+        marchio = f'<a class="scritta" href="{c["casa"]}" aria-label="{c["marchio"]}">{scritta()}</a>\n'
+    else:
+        marchio = g.marchio(c["casa"], c["marchio"]) + "\n"
     return (f'<a class="salta" href="#contenuto">{c["salta"]}</a>\n'
             f'<header class="testata"><div class="testata-in">\n'
             f'{marchio}{selettore(lang, url_it, url_en)}\n</div></header>')
@@ -179,9 +190,8 @@ def pagina_casa(lang, aff):
              '<link rel="alternate" hreflang="x-default" href="https://nerina.eu/">\n'
              '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="/sito.css">\n'
              '<link rel="stylesheet" href="/passero.css">\n<script src="/passero.js" defer></script>\n')
-    scritta = (pathlib.Path(__file__).parent / "scritta.svg").read_text(encoding="utf-8").strip()
     parti = [f'<div class="eroe"><div class="scena" role="img" aria-label="{e(H["alt_scena"][k])}">{passero.html()}</div>'
-             f'<h1 class="scritta">{scritta}<span class="nascosto">{e(H["h1"][k])}</span></h1></div>',
+             f'<h1 class="scritta">{scritta()}<span class="nascosto">{e(H["h1"][k])}</span></h1></div>',
              '<div class="sotto">']
     ap = testi.frase_con_sigla(*H["apertura"])
     if vera(ap[0]):
@@ -196,9 +206,8 @@ def pagina_casa(lang, aff):
 
 def pagina_attesa(lang, aff):
     """«Iscriviti» it o en (lavoro 01 del 5/12): la lista d'attesa. Testi del blocco «Lista d'attesa» della home di prima
-    (§A.2, nota di @legale del 2/12); il collegamento mailto diventa un pulsante. L'app non ha un'illustrazione per la
-    lista d'attesa (mobile/src/componenti/kit/Pagina.tsx, PostoIllustrazione: un riquadro tratteggiato): qui lo stesso
-    segnaposto, finché Design non la disegna."""
+    (§A.2, nota di @legale del 2/12); il collegamento mailto diventa un pulsante. L'illustrazione è quella di Design,
+    «lista-attesa» (identita-v1, illustrazioni A, n. 15; D-JC): uguale nei due temi, cambia il fondo."""
     k = 0 if lang == "it" else 1
     H, T = testi.HOME, testi.ATTESA
     url_it, url_en = T["percorso"]
@@ -211,11 +220,14 @@ def pagina_attesa(lang, aff):
              f'<link rel="alternate" hreflang="en" href="https://nerina.eu{url_en}">\n'
              f'<link rel="alternate" hreflang="x-default" href="https://nerina.eu{url_it}">\n'
              '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="/sito.css">\n')
-    corpo = (f'<h1>{e(H["attesa_titolo"][k])}</h1>\n<div class="posto-illustrazione" aria-hidden="true"></div>\n'
+    corpo = (f'<h1>{e(H["attesa_titolo"][k])}</h1>\n<img class="illustrazione" '
+             'src="/immagini/illustrazioni/lista-attesa.svg" width="240" height="240" '
+             f'alt="{e(T["alt_illustrazione"][k])}" decoding="async">\n'
              f'<p>{e(H["attesa_testo"][k])}</p>\n'
              f'<p class="azioni"><a class="pulsante pulsante-pieno" href="{H["attesa_href"][k]}">{e(H["attesa_link"][k])}</a></p>\n'
              f'<p class="nota">{e(H["attesa_nota"][k])}</p>')
-    return documento(lang, testa, "pagina-attesa", corpo, url_it, url_en, None, url_it if k == 0 else url_en, corto=True)
+    return documento(lang, testa, "pagina-attesa", corpo, url_it, url_en, None, url_it if k == 0 else url_en, corto=True,
+                     solo_scritta=True)
 
 
 def pagina_aziende(lang, aff):
@@ -253,7 +265,8 @@ def pagina_aziende(lang, aff):
                      url_it if k == 0 else url_en)
 
 
-def documento(lang, testa, classe, corpo_html, url_it, url_en, voci, attuale, casa=False, corto=False):
+def documento(lang, testa, classe, corpo_html, url_it, url_en, voci, attuale, casa=False, corto=False,
+              solo_scritta=False):
     """`voci` non si usa più (lavoro 13). Piè di pagina: corto (una riga) su home e «Iscriviti» (lavoro 01 del 5/12),
     quello del §4.1-4.2 sulle altre pagine."""
     colori = (f'<meta name="theme-color" content="{g_gettoni.RECANATI["chiaro"]["carta"]}" '
@@ -266,7 +279,7 @@ def documento(lang, testa, classe, corpo_html, url_it, url_en, voci, attuale, ca
     testa = testa.replace(ICONA_VECCHIA, ICONA)
     fondo = piede_corto(lang, attuale) if (casa or corto) else piede_nuovo(lang, url_it, url_en, attuale)
     return (f'<!doctype html>\n<html lang="{lang}">\n<head>\n{testa}{colori}</head>\n<body class="{classe}">\n'
-            f"{testata(lang, url_it, url_en, casa)}\n<main id=\"contenuto\">\n{corpo_html.strip()}\n</main>\n"
+            f"{testata(lang, url_it, url_en, casa, solo_scritta)}\n<main id=\"contenuto\">\n{corpo_html.strip()}\n</main>\n"
             f"{fondo}\n</body>\n</html>\n")
 
 

@@ -100,12 +100,14 @@ main { padding-bottom: 2.5rem; }
 .pulsante:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .pulsante-pieno { background: var(--salvia); border-color: var(--salvia); color: var(--carta); }
 
-/* «Iscriviti» (lavoro 01 del 5/12): testo corto al centro, segnaposto dell'illustrazione come nell'app */
+/* «Iscriviti» (lavoro 01 del 5/12): testo corto al centro. Lavoro 02 (D-JC): nella testata la scritta della home,
+   al centro (la testata resta alta come col marchio piccolo, così la bandiera non si sposta), e l'illustrazione di
+   Design */
 .pagina-attesa main { text-align: center; padding-top: 1rem; }
 .pagina-attesa h1 { font-size: 1.75rem; margin: 1rem 0 0; }
-.posto-illustrazione {
-  width: 15rem; height: 12.5rem; margin: 2.5rem auto 2.75rem; border: 1.5px dashed var(--inchiostro-3); border-radius: .625rem;
-}
+.pagina-attesa .testata-in { position: relative; justify-content: flex-end; min-height: 6.21rem; }
+.pagina-attesa .testata .scritta { top: 50%; transform: translate(-50%, -50%); }
+.illustrazione { display: block; width: 15rem; height: auto; margin: 1.75rem auto 2rem; }
 .pagina-attesa .azioni { margin: 1.5rem 0; }
 .pagina-attesa .nota { color: var(--inchiostro-2); font-size: .9375rem; }
 

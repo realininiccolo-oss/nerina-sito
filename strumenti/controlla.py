@@ -43,12 +43,15 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
     esce e, se di un elenco non resta niente, esce anche il suo titolo; nessun modulo, nessuna scena.
 20. Identità v1 (D-IO, 4/12): i gettoni sono quelli di identita-v1 (kit.md; lo scuro dall'allegato §1) e in sito.css
     non c'è nessun altro colore; collegamenti in inchiostro sottolineati come il kit; niente corsivo; marchio nuovo
-    (marchio-v1-*) e nessuna traccia del vecchio; favicon-32.png. [test cambiato, lavoro 01 del 5/12] Home e
-    «Iscriviti» senza marchio grande (la home ha la scritta, «Iscriviti» il marchio piccolo della testata: 1);
+    (marchio-v1-*) e nessuna traccia del vecchio; favicon-32.png. [test cambiato, lavoro 02 del 5/12, D-JC] Home e
+    «Iscriviti» senza il marchio col passero (0): hanno solo la scritta. Le altre pagine hanno il marchio piccolo (1);
     passero.css ha solo variabili --p-… (i colori del passero di Design).
-21. «Iscriviti» (lavoro 01 del 5/12): titolo, h1 «Lista d'attesa», il segnaposto dell'illustrazione, il testo, il
-    pulsante mailto con l'oggetto già scritto, poi la nota sull'email identica a quella di prima (dove si raccolgono i
-    dati); c'è solo se A8 è `vera`; nessun modulo; piè di pagina corto.
+21. «Iscriviti» (lavoro 01 del 5/12): titolo, h1 «Lista d'attesa», l'illustrazione, il testo, il pulsante mailto con
+    l'oggetto già scritto, poi la nota sull'email identica a quella di prima (dove si raccolgono i dati); c'è solo se A8
+    è `vera`; nessun modulo; piè di pagina corto. [test cambiato, lavoro 02 del 5/12, D-JC] Al posto del segnaposto
+    l'illustrazione «lista-attesa» di Design (SVG locale 240 × 240, senza metadati, script o riferimenti esterni; alt
+    di indice.txt in italiano, vuoto in inglese); nella testata la scritta «nerina» della home (stesso file e stessa
+    classe), che porta alla pagina iniziale.
 22. Il passero (lavoro 01 del 5/12): nella home la posa ferma dello stato «attesa» è già scritta (senza JavaScript o con
     il movimento ridotto si vede quella); passero.js ascolta prefers-reduced-motion e ha i dati di
     strumenti/moto-attesa.json; tutti i gruppi che muove esistono.
@@ -79,6 +82,7 @@ HOME = ["index.html", "en/index.html"]
 AZIENDE = ["aziende/index.html", "en/business/index.html"]
 ATTESA = [u.lstrip("/") + "index.html" for u in testi.ATTESA["percorso"]]
 NUOVE = HOME + ATTESA + AZIENDE
+ILLUSTRAZIONE = "/immagini/illustrazioni/lista-attesa.svg"
 # La pagina sorella di ogni pagina (it ↔ en).
 SORELLA = {"index.html": "en/index.html", "aziende/index.html": "en/business/index.html", ATTESA[0]: ATTESA[1],
            "contatti/index.html": "en/contact/index.html", "elimina-account/index.html": "en/delete-account/index.html",
@@ -1196,8 +1200,8 @@ def main():
     for p in pubblicate:
         e = analisi[p]
         marchi = [i for i in e.immagini if "/immagini/marchio-v1-" in i.get("src", "")]
-        if len(marchi) != (0 if p in HOME else 1):
-            err(20, f"{p}: {len(marchi)} marchi nuovi, atteso {0 if p in HOME else 1}")
+        if len(marchi) != (0 if p in HOME + ATTESA else 1):
+            err(20, f"{p}: {len(marchi)} marchi nuovi, atteso {0 if p in HOME + ATTESA else 1}")
         for i in marchi:
             dim = misure_marchio.get(i["src"])
             if dim and abs(int(i["height"]) - int(i["width"]) * dim[1] / dim[0]) > 1:
@@ -1234,7 +1238,8 @@ def main():
             err(21, f"{p}: <h1> diverso da «{H['attesa_titolo'][lg]}»")
         if moduli:
             err(21, f"{p}: {moduli} elementi di modulo")
-        voluto = " ".join([H["attesa_titolo"][lg], normalizza(H["attesa_testo"][lg]), f"[[a {H['attesa_href'][lg]}]]",
+        voluto = " ".join([H["attesa_titolo"][lg], f"[[img {ILLUSTRAZIONE}]]", normalizza(H["attesa_testo"][lg]),
+                           f"[[a {H['attesa_href'][lg]}]]",
                            normalizza(H["attesa_link"][lg]), normalizza(H["attesa_nota"][lg])])
         if seq != voluto:
             err(21, f"{p}: in <main> «{seq[:120]}…», atteso «{voluto[:120]}…»")
@@ -1244,10 +1249,34 @@ def main():
         from urllib.parse import unquote
         if not oggetto or unquote(oggetto.group(1)) not in H["attesa_testo"][lg]:
             err(21, f"{p}: l'oggetto del mailto non è quello scritto nel testo")
-        if '<div class="posto-illustrazione" aria-hidden="true"></div>' not in grezzo:
-            err(21, f"{p}: manca il segnaposto dell'illustrazione")
+        alt = ("Una panchina con una lanterna accesa", "")[lg]
+        if (f'<img class="illustrazione" src="{ILLUSTRAZIONE}" width="240" height="240" alt="{alt}" '
+                'decoding="async">') not in grezzo:
+            err(21, f"{p}: manca l'illustrazione, o non ha misure e alt giusti")
+        if "posto-illustrazione" in grezzo:
+            err(21, f"{p}: c'è ancora il segnaposto")
+        scritta = (RADICE / "strumenti" / "scritta.svg").read_text(encoding="utf-8").strip()
+        casa, nome = ("/en/", "Nerina, home page") if lg else ("/", "Nerina, pagina iniziale")
+        testata = re.search(r'<header class="testata">(.*?)</header>', grezzo, re.S)
+        if not testata or f'<a class="scritta" href="{casa}" aria-label="{nome}">{scritta}</a>' not in testata.group(1):
+            err(21, f"{p}: nella testata manca la scritta della home")
         if e.noindex:
             err(21, f"{p}: ha il noindex")
+
+    f_ill = RADICE / ILLUSTRAZIONE.lstrip("/")
+    if not f_ill.exists():
+        err(21, f"manca {ILLUSTRAZIONE}")
+    else:
+        s = f_ill.read_text(encoding="utf-8")
+        if not s.startswith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"'):
+            err(21, f"{ILLUSTRAZIONE}: non è l'SVG 240 × 240 di Design")
+        for vietato in ("<metadata", "c2pa", "<script", "<image", "<foreignObject", "<text", "@import"):
+            if vietato in s:
+                err(21, f"{ILLUSTRAZIONE}: c'è «{vietato}»")
+        if re.search(r'(?:href|src)="(?!#)', s) or re.search(r"url\((?!#)", s):
+            err(21, f"{ILLUSTRAZIONE}: riferimento a un altro file")
+        stampa_info.append(f"illustrazione {ILLUSTRAZIONE}: {len(s.encode()) / 1024:.1f} KB, "
+                           f"{len(gzip.compress(s.encode(), 9)) / 1024:.1f} KB con gzip")
 
     # 22. il passero (lavoro 01 del 5/12)
     giusto = passero.html()
