@@ -160,7 +160,28 @@ HOME = dict(
     play=("Su Google Play, per ora in prova chiusa.", "On Google Play, in closed testing for now."),
     aziende=("Per le aziende e le associazioni", "For businesses and associations"),
     aziende_href=("/aziende/", "/en/business/"),
+    # Lavoro 01 del 5/12 (Niccolò): sotto l'illustrazione solo la riga A1 e due pulsanti. Le parole dei pulsanti sono
+    # quelle dell'app (mobile/src/testi/it.json e en.json: account.accedi, account.iscriviti).
+    accedi=("Accedi", "Sign in"),
+    iscriviti=("Iscriviti", "Sign up"),
+    iscriviti_href=("/lista-attesa/", "/en/waiting-list/"),
 )
+
+# Lavoro 01 del 5/12: la pagina «Iscriviti» (lista d'attesa). Nessun testo nuovo: titolo, testo, collegamento e nota sono
+# quelli del blocco «Lista d'attesa» della home di prima (HOME, §A.2 e nota di @legale del 2/12); il collegamento diventa
+# un pulsante.
+ATTESA = dict(
+    percorso=("/lista-attesa/", "/en/waiting-list/"),
+    titolo=("Lista d'attesa · Nerina", "Waiting list · Nerina"),
+)
+
+# Lavoro 01 del 5/12: il piè di pagina corto di home e «Iscriviti» (una riga: tre pagine legali, nomi di PIEDE).
+PIEDE_CORTO = ([("/informativa/", "Informativa"), ("/termini/", "Termini"), ("/elimina-account/", "Elimina l'account")],
+               [("/en/informativa/", "Privacy notice"), ("/en/terms/", "Terms"),
+                ("/en/delete-account/", "Delete your account")])
+
+# La bandiera della lingua (lavoro 01 del 5/12): una sola, quella dell'altra lingua, con il suo nome come etichetta.
+LINGUE = {"it": "Italiano", "en": "English"}
 
 # Piè di pagina (§4.1-4.2, uguale su tutte le pagine): voci (indirizzo, testo), riga dell'editore, indirizzo.
 PIEDE = dict(
@@ -204,19 +225,3 @@ AZIENDE = dict(
                "support@nerina.eu", ".")),
     scrivici_href="mailto:support@nerina.eu",
 )
-
-# Lavoro 01 del 5/12: la pagina «Iscriviti» (lista d'attesa). Nessun testo nuovo: titolo, testo, collegamento e nota sono
-# quelli del blocco «Lista d'attesa» della home di prima (HOME, §A.2 e nota di @legale del 2/12); il collegamento diventa
-# un pulsante.
-ATTESA = dict(
-    percorso=("/lista-attesa/", "/en/waiting-list/"),
-    titolo=("Lista d'attesa · Nerina", "Waiting list · Nerina"),
-)
-
-# Lavoro 01 del 5/12: il piè di pagina corto di home e «Iscriviti» (una riga: tre pagine legali, nomi di PIEDE).
-PIEDE_CORTO = ([("/informativa/", "Informativa"), ("/termini/", "Termini"), ("/elimina-account/", "Elimina l'account")],
-               [("/en/informativa/", "Privacy notice"), ("/en/terms/", "Terms"),
-                ("/en/delete-account/", "Delete your account")])
-
-# La bandiera della lingua (lavoro 01 del 5/12): una sola, quella dell'altra lingua, con il suo nome come etichetta.
-LINGUE = {"it": "Italiano", "en": "English"}

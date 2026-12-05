@@ -1,0 +1,391 @@
+{
+ "fonte": "giro 20 · 2/12/2026 · passero-moto-v1.js + passero-anim-v22.js",
+ "curve": {
+  "morbido": [
+   0.45,
+   0,
+   0.25,
+   1
+  ],
+  "scatto": [
+   0.2,
+   0.9,
+   0.25,
+   1
+  ],
+  "uscita": [
+   0,
+   0,
+   0.58,
+   1
+  ],
+  "carica": [
+   0.5,
+   0,
+   0.75,
+   0.35
+  ],
+  "spinta": [
+   0.15,
+   0.75,
+   0.3,
+   1
+  ],
+  "salita": [
+   0.4,
+   0.1,
+   0.7,
+   0.9
+  ],
+  "frenata": [
+   0.1,
+   0.6,
+   0.3,
+   1
+  ],
+  "chiusura": [
+   0.75,
+   0,
+   0.95,
+   0.55
+  ],
+  "avvicina": [
+   0.3,
+   0.55,
+   0.5,
+   1
+  ]
+ },
+ "posa_zero": {
+  "tx": 0,
+  "ty": 0,
+  "sc": 1,
+  "face": 1,
+  "op": 1,
+  "pitch": 0,
+  "crouch": 0,
+  "sway": 0,
+  "fluff": 0,
+  "br": 0,
+  "tail": 0,
+  "fan": 0,
+  "hr": 0,
+  "hx": 0,
+  "hy": 0,
+  "hs": 1,
+  "stab": 0.45,
+  "lid": 0,
+  "beak": 0,
+  "throat": 0,
+  "wO": 0,
+  "wTh": 80,
+  "wFTh": 80,
+  "wBe": 0,
+  "wLift": 0,
+  "blur": 0,
+  "legF": 0,
+  "legTuck": 0,
+  "farTuck": 0,
+  "pl": 1,
+  "shOp": 1,
+  "shY": 0,
+  "shSc": 1,
+  "shX": 2,
+  "leaves": 0,
+  "scap": 0,
+  "vc": 0,
+  "gx": 0,
+  "gy": 0,
+  "li": 0
+ },
+ "posa": {
+  "pitch": -4,
+  "tail": 2
+ },
+ "ampiezza": {
+  "hr": 1.7,
+  "pitch": 1.6,
+  "tail": 1.6,
+  "wLift": 1.5,
+  "hx": 1.4,
+  "hy": 1.4,
+  "gx": 1.3,
+  "gy": 1.3,
+  "fluff": 1.3
+ },
+ "attesa": {
+  "respiro": {
+   "pitch_ampiezza": 1.5,
+   "pitch_periodo_s": 5.5,
+   "fluff_ampiezza": 0.05,
+   "fluff_periodo_s": 4.8,
+   "br_ampiezza": 0.022
+  },
+  "mosse": [
+   {
+    "id": "dietro",
+    "nome": "guarda dietro di sé",
+    "peso": 12,
+    "gruppi": [
+     "testa",
+     "pupilla",
+     "assetto"
+    ],
+    "verso_a_caso": false,
+    "durata_ms": 1500,
+    "tracce": [
+     {
+      "parametro": "hs",
+      "valore": -1,
+      "inizio_ms": 0,
+      "salita_ms": 60,
+      "tenuta_ms": 900,
+      "ritorno_ms": 60,
+      "curva_salita": "scatto",
+      "curva_ritorno": "scatto",
+      "assoluto": true
+     },
+     {
+      "parametro": "hr",
+      "valore": 8,
+      "inizio_ms": 0,
+      "salita_ms": 200,
+      "tenuta_ms": 900,
+      "ritorno_ms": 300,
+      "curva_salita": "scatto",
+      "curva_ritorno": "morbido",
+      "assoluto": false
+     },
+     {
+      "parametro": "pitch",
+      "valore": -3,
+      "inizio_ms": 0,
+      "salita_ms": 300,
+      "tenuta_ms": 800,
+      "ritorno_ms": 400,
+      "curva_salita": "morbido",
+      "curva_ritorno": "morbido",
+      "assoluto": false
+     }
+    ],
+    "extra_in_codice": false
+   },
+   {
+    "id": "guarda",
+    "nome": "si guarda intorno",
+    "peso": 30,
+    "gruppi": [
+     "testa",
+     "pupilla",
+     "palpebra"
+    ],
+    "verso_a_caso": true,
+    "durata_ms": 1900,
+    "tracce": [
+     {
+      "parametro": "hr",
+      "valore": 10,
+      "inizio_ms": 0,
+      "salita_ms": 200,
+      "tenuta_ms": 1200,
+      "ritorno_ms": 500,
+      "curva_salita": "scatto",
+      "curva_ritorno": "morbido",
+      "assoluto": false
+     },
+     {
+      "parametro": "gx",
+      "valore": 0.3,
+      "inizio_ms": 0,
+      "salita_ms": 200,
+      "tenuta_ms": 1200,
+      "ritorno_ms": 500,
+      "curva_salita": "scatto",
+      "curva_ritorno": "morbido",
+      "assoluto": false
+     },
+     {
+      "parametro": "lid",
+      "valore": 1,
+      "inizio_ms": 30,
+      "salita_ms": 60,
+      "tenuta_ms": 30,
+      "ritorno_ms": 100,
+      "curva_salita": "scatto",
+      "curva_ritorno": "morbido",
+      "assoluto": true
+     }
+    ],
+    "extra_in_codice": false
+   },
+   {
+    "id": "scatto-sguardo",
+    "nome": "sposta lo sguardo",
+    "peso": 20,
+    "gruppi": [
+     "testa",
+     "pupilla"
+    ],
+    "verso_a_caso": true,
+    "durata_ms": 1190,
+    "tracce": [
+     {
+      "parametro": "hr",
+      "valore": 6,
+      "inizio_ms": 0,
+      "salita_ms": 140,
+      "tenuta_ms": 700,
+      "ritorno_ms": 350,
+      "curva_salita": "scatto",
+      "curva_ritorno": "morbido",
+      "assoluto": false
+     },
+     {
+      "parametro": "gx",
+      "valore": 0.4,
+      "inizio_ms": 0,
+      "salita_ms": 120,
+      "tenuta_ms": 700,
+      "ritorno_ms": 350,
+      "curva_salita": "scatto",
+      "curva_ritorno": "morbido",
+      "assoluto": false
+     }
+    ],
+    "extra_in_codice": false
+   },
+   {
+    "id": "becchetta",
+    "nome": "becchetta il davanzale",
+    "peso": 18,
+    "gruppi": [
+     "assetto",
+     "testa",
+     "coda"
+    ],
+    "verso_a_caso": false,
+    "durata_ms": 910,
+    "tracce": [
+     {
+      "parametro": "pitch",
+      "valore": 22,
+      "inizio_ms": 0,
+      "salita_ms": 260,
+      "tenuta_ms": 80,
+      "ritorno_ms": 380,
+      "curva_salita": "morbido",
+      "curva_ritorno": "morbido",
+      "assoluto": false
+     },
+     {
+      "parametro": "hr",
+      "valore": -8,
+      "inizio_ms": 40,
+      "salita_ms": 220,
+      "tenuta_ms": 100,
+      "ritorno_ms": 360,
+      "curva_salita": "morbido",
+      "curva_ritorno": "morbido",
+      "assoluto": false
+     },
+     {
+      "parametro": "tail",
+      "valore": 7,
+      "inizio_ms": 100,
+      "salita_ms": 240,
+      "tenuta_ms": 120,
+      "ritorno_ms": 450,
+      "curva_salita": "morbido",
+      "curva_ritorno": "morbido",
+      "assoluto": false
+     }
+    ],
+    "extra_in_codice": false
+   },
+   {
+    "id": "arruffa",
+    "nome": "arruffa e lascia le piume",
+    "peso": 10,
+    "gruppi": [
+     "corpo",
+     "piumaggio",
+     "ala-vicina-chiusa",
+     "ala-lontana-chiusa",
+     "coda"
+    ],
+    "verso_a_caso": false,
+    "durata_ms": 1400,
+    "tracce": [
+     {
+      "parametro": "fluff",
+      "valore": 0.35,
+      "inizio_ms": 0,
+      "salita_ms": 500,
+      "tenuta_ms": 150,
+      "ritorno_ms": 750,
+      "curva_salita": "morbido",
+      "curva_ritorno": "morbido",
+      "assoluto": false
+     },
+     {
+      "parametro": "wLift",
+      "valore": 4,
+      "inizio_ms": 250,
+      "salita_ms": 250,
+      "tenuta_ms": 100,
+      "ritorno_ms": 450,
+      "curva_salita": "morbido",
+      "curva_ritorno": "morbido",
+      "assoluto": false
+     },
+     {
+      "parametro": "tail",
+      "valore": 4,
+      "inizio_ms": 300,
+      "salita_ms": 250,
+      "tenuta_ms": 100,
+      "ritorno_ms": 500,
+      "curva_salita": "morbido",
+      "curva_ritorno": "morbido",
+      "assoluto": false
+     }
+    ],
+    "extra_in_codice": false
+   },
+   {
+    "id": "coda",
+    "nome": "muove la coda",
+    "peso": 10,
+    "gruppi": [
+     "coda"
+    ],
+    "verso_a_caso": false,
+    "durata_ms": 640,
+    "tracce": [
+     {
+      "parametro": "tail",
+      "valore": 7,
+      "inizio_ms": 0,
+      "salita_ms": 140,
+      "tenuta_ms": 100,
+      "ritorno_ms": 400,
+      "curva_salita": "scatto",
+      "curva_ritorno": "morbido",
+      "assoluto": false
+     }
+    ],
+    "extra_in_codice": false
+   },
+   {
+    "id": "pausa",
+    "nome": "respira",
+    "peso": 12,
+    "durata_ms": [
+     600,
+     1400
+    ]
+   }
+  ],
+  "ogni": []
+ }
+}

@@ -8,8 +8,9 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
 3. Ogni collegamento interno, ogni immagine (src, srcset) e ogni ancora porta a qualcosa che esiste.
 4. noindex = quello di sorgenti/legali/ + 404.html + «Per le aziende» (se config.AZIENDE_NOINDEX); la home no.
    Un segnaposto «[?]» o «[da completare]» in una pagina vuole il noindex.
-5. Testo visibile di <main> delle 10 pagine legali uguale a sorgenti/legali/ (salvo le frasi col nome); la home ha la
-   riga di Nerina Devs.
+5. Testo visibile di <main> delle 10 pagine legali uguale a sorgenti/legali/ (salvo le frasi col nome). [test cambiato,
+   lavoro 01 del 5/12] Home e «Iscriviti» hanno il piè di pagina corto (Informativa · Termini · Elimina l'account) e
+   nient'altro nel piè: la riga di Nerina Devs resta nel piè delle altre pagine (controllo 19).
 6. Contrasto ≥ 4,5:1 per testo, link e pulsanti pieni, chiaro e scuro (gettoni Recanati di strumenti/gettoni.py).
 7. Lingua e hreflang: <html lang>, hreflang it/en/x-default. [test cambiato, lavoro 01 del 5/12] Il selettore è una
    bandiera sola, senza sigle: un collegamento alla pagina sorella nell'altra lingua, con hreflang e l'etichetta
@@ -18,28 +19,37 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
 9. Parole vietate del §5 nelle pagine nuove (home, «Iscriviti», «Per le aziende»), it ed en.
 10. Ogni frase con sigla presente nelle pagine è `vera` in strumenti/affermazioni.json (frasi in strumenti/testi.py).
 11. §A.4: «Per le aziende» senza tabella né importi, con l'avviso B9, la frase del prezzo e l'etichetta Bozza/Draft.
-12. Con config.APP_WEB vuoto nessun href verso /accedi o /registrati; con PLAY_PUBBLICA False nessun href a Google Play.
+12. Con config.APP_WEB vuoto nessun href verso /accedi o /registrati. [test cambiato, lavoro 01 del 5/12: «Accedi» porta
+    a Google Play e «Iscriviti» alla lista d'attesa] L'unico href a Google Play è il pulsante «Accedi» delle due home,
+    con l'indirizzo esatto di config.PLAY_ID; «Iscriviti» porta a /lista-attesa/ (/en/waiting-list/); con
+    PLAY_PUBBLICA False nessun badge di Google Play.
 13. Struttura accessibile: un <h1>, titoli senza salti, «Vai al contenuto», <main id="contenuto">, alt, width e height
     sulle immagini, collegamenti sottolineati, :focus-visible.
-14. Peso della home ≤ 350 KB (HTML, CSS, caratteri latini, immagini; la scena a 720 px).
+14. [test cambiato, lavoro 01 del 5/12] Peso della home al primo caricamento ≤ 1 MB trasferito (HTML, CSS, JS e SVG
+    compressi con gzip come li manda GitHub Pages; caratteri latini, favicon, carta o lavagna; il modo più pesante).
+    Stampa anche il peso senza compressione.
 15. Collegamenti esterni solo mailto:, https://www.garanteprivacy.it e quelli già nei testi di @legale.
-16. Immagini e caratteri (lavoro 10, §A.5 e §9): le quattro scene WebP (720 ≤ 90 KB, 1320 ≤ 200 KB, ritaglio 4:5),
-    Piazzolla 400 e 600 (latin e latin-ext, woff2) con licenza OFL e fonti-v13.css locale con font-display: swap.
-17. Home (lavoro 11, §4.1-4.2, §8.1, §A.2): titolo, h1, descrizione fatta solo delle sue frasi vere; ordine marchio ·
-    apertura · scena · righe · stato · lista d'attesa · Google Play · aziende; una riga con una frase non `vera` esce con
-    il suo titolo; la lista d'attesa c'è solo se A8 è `vera`, con il mailto esatto e dopo il collegamento la nota di
-    @legale sull'email (2/12); nessun modulo; scena come al §9
-    (<picture> col modo scuro, srcset 720w e 1320w, sizes, width/height, loading eager, decoding async); un solo marchio.
+16. Immagini e caratteri: [test cambiato, lavoro 01 del 5/12] le due scene SVG (recanati-chiaro e -scuro, senza
+    metadati, senza var(), senza riferimenti esterni né script) e la carta (carta-sfondo.webp, lavagna-sfondo.webp,
+    645 × 1398); Piazzolla 400 e 600 (latin e latin-ext, woff2) con licenza OFL e fonti-v13.css locale con
+    font-display: swap.
+17. [test cambiato, lavoro 01 del 5/12] Home: titolo, h1 «Nerina» (la scritta), descrizione fatta solo delle sue frasi
+    vere; in <main> solo, nell'ordine, la scena (role=img con il testo alternativo) col passero, la scritta, la riga A1
+    (se `vera`), «Accedi» e «Iscriviti»; nessun'altra frase della home di prima; nessun modulo, nessun marchio; la
+    scena è lo sfondo CSS immagini/scena/recanati-{chiaro,scuro}.svg e il passero ha lo stesso riquadro (passero.VISTA).
 18. «Per le aziende» (lavoro 12, §4.3-4.4, §A.4): titolo, h1, descrizione fatta solo delle sue frasi vere; ordine
     apertura · elenchi · «Prezzi» con etichetta · B9 · frase del prezzo · «Scrivici» con il mailto; una voce non `vera`
     esce e, se di un elenco non resta niente, esce anche il suo titolo; nessun modulo, nessuna scena.
 20. Identità v1 (D-IO, 4/12): i gettoni sono quelli di identita-v1 (kit.md; lo scuro dall'allegato §1) e in sito.css
     non c'è nessun altro colore; collegamenti in inchiostro sottolineati come il kit; niente corsivo; marchio nuovo
-    (marchio-v1-*) e nessuna traccia del vecchio; favicon-32.png.
+    (marchio-v1-*) e nessuna traccia del vecchio; favicon-32.png. [test cambiato, lavoro 01 del 5/12] Home e
+    «Iscriviti» senza marchio grande (la home ha la scritta, «Iscriviti» il marchio piccolo della testata: 1);
+    passero.css ha solo variabili --p-… (i colori del passero di Design).
 21. «Iscriviti» (lavoro 01 del 5/12): titolo, h1 «Lista d'attesa», il segnaposto dell'illustrazione, il testo, il
     pulsante mailto con l'oggetto già scritto, poi la nota sull'email identica a quella di prima (dove si raccolgono i
     dati); c'è solo se A8 è `vera`; nessun modulo; piè di pagina corto.
 """
+import gzip
 import html.parser
 import json
 import pathlib
@@ -50,6 +60,7 @@ from urllib.parse import urlparse
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import config  # noqa: E402
 import gettoni  # noqa: E402
+import passero  # noqa: E402
 import testi  # noqa: E402
 
 RADICE = pathlib.Path(__file__).resolve().parent.parent
@@ -78,7 +89,7 @@ BLOCCHI = {"p", "li", "h1", "h2", "h3", "h4", "td", "th", "tr", "div", "section"
 # I tag che contano per la parità it/en (controllo 8).
 TAG_STRUTTURA = {"h1", "h2", "h3", "h4", "p", "ul", "ol", "li", "table", "section", "picture", "img", "a", "nav",
                  "details", "summary", "form"}
-LIMITE_HOME = 350 * 1024
+LIMITE_HOME = 1024 * 1024
 
 ED_IT = ("Nerina è pubblicata con il nome Nerina Devs. Chi è il titolare del trattamento è scritto nell'informativa.")
 ED_EN = "Nerina is published under the name Nerina Devs. The data controller is named in the privacy policy."
@@ -512,13 +523,7 @@ def main():
         err(4, "manca 404.html")
 
     # 5. testo visibile
-    # 5. testo visibile
-    for p, riga in (("index.html", ED_IT), ("en/index.html", ED_EN)):
-        if p not in analisi:
-            err(5, f"manca {p}")
-        elif riga not in testo_pagina(analisi[p]):
-            err(5, f"{p}: manca la riga «{riga[:40]}…»")
-    for p in ATTESA:
+    for p in HOME + ATTESA:
         if p not in analisi:
             err(5, f"manca {p}")
             continue
@@ -712,24 +717,32 @@ def main():
             if not (nel_titolo or subito_dopo):
                 err(11, f"{p}: l'etichetta «{etichetta}» non è accanto al titolo «{titolo_prezzi}»")
 
-    # 12. niente accesso all'app e niente Google Play, se la configurazione lo vieta
+    # 12. niente accesso all'app; Google Play solo dal pulsante «Accedi» (lavoro 01 del 5/12)
     senza_app = not config.APP_WEB
+    PLAY = f"https://play.google.com/store/apps/details?id={config.PLAY_ID}"
     for p, e in analisi.items():
         for tag, k, v in e.link:
             if k != "href":
                 continue
             if senza_app and re.search(r"(^|/)(accedi|registrati)(/|$|\?|#)", urlparse(v).path):
                 err(12, f"{p}: href verso l'app ({v}) con APP_WEB vuoto")
-            if not config.PLAY_PUBBLICA and "play.google.com" in v:
-                err(12, f"{p}: href a Google Play ({v}) con PLAY_PUBBLICA False")
-    if senza_app:
-        for p in HOME:
-            if p in analisi:
-                for href, tx, _ in analisi[p].anchor:
-                    if re.fullmatch(r"\s*(Iscriviti|Accedi|Sign up|Log in|Sign in|Register)\s*", tx):
-                        err(12, f"{p}: pulsante «{tx.strip()}» con APP_WEB vuoto")
-            else:
-                err(12, f"manca la pagina {p}")
+            if "play.google.com" in v and (p not in HOME or v != PLAY):
+                err(12, f"{p}: href a Google Play ({v}): ammesso solo «Accedi» delle home, {PLAY}")
+        if not config.PLAY_PUBBLICA and any("play.google" in (i.get("src") or "") or "badge" in (i.get("src") or "")
+                                            for i in e.immagini):
+            err(12, f"{p}: badge di Google Play con PLAY_PUBBLICA False")
+    for p in HOME:
+        if p not in analisi:
+            err(12, f"manca la pagina {p}")
+            continue
+        lg = 1 if p.startswith("en/") else 0
+        pulsanti = [(href, " ".join(tx.split())) for href, tx, _ in analisi[p].anchor]
+        voluti = [(PLAY, testi.HOME["accedi"][lg]), (testi.HOME["iscriviti_href"][lg], testi.HOME["iscriviti"][lg])]
+        for v in voluti:
+            if pulsanti.count(v) != 1:
+                err(12, f"{p}: pulsante {v[1]!r} → {v[0]} trovato {pulsanti.count(v)} volte, atteso 1")
+            elif not re.search(rf'<a class="pulsante[^"]*" href="{re.escape(v[0])}">', (RADICE / p).read_text(encoding="utf-8")):
+                err(12, f"{p}: {v[1]!r} non è un pulsante (class=pulsante)")
 
     # 13. struttura accessibile
     for p in pubblicate:
@@ -766,60 +779,58 @@ def main():
                     if re.fullmatch(r"\s*(main |footer |p |li )?a(:[a-z-]+)?\s*", sel.strip() + " "):
                         err(13, f"sito.css: collegamenti senza sottolineatura ({sel.strip()})")
 
-    # 14. peso della home (scena a 720 px)
+    # 14. peso della home al primo caricamento (lavoro 01 del 5/12): testi compressi con gzip, immagini e caratteri così
+    def gz(f):
+        return len(gzip.compress(f.read_bytes(), 9))
+    css_testo = (RADICE / "sito.css").read_text(encoding="utf-8") if (RADICE / "sito.css").exists() else ""
+    sfondi = {modo: [u for u in re.findall(r'url\("?(/immagini/[^")]+)"?\)', css_testo) if f"-{modo}." in u or
+                     (modo == "chiaro" and "carta-sfondo" in u) or (modo == "scuro" and "lavagna-sfondo" in u)]
+              for modo in ("chiaro", "scuro")}
+    for modo, lista in sfondi.items():
+        if not any("/immagini/scena/" in u for u in lista) or not any("/immagini/carta/" in u for u in lista):
+            err(14, f"sito.css: per il modo {modo} mancano scena o carta tra gli sfondi ({lista})")
     for p in HOME:
         if p not in analisi:
             err(14, f"manca la pagina {p}")
             continue
         e = analisi[p]
-        totale = (RADICE / p).stat().st_size
-        parti_peso = [("html", totale)]
+        parti_peso = [("html", (RADICE / p).stat().st_size, gz(RADICE / p))]
         css_letti = []
         for href in e.fogli:
-            f = RADICE / href.lstrip("/") if href.startswith("/") else (RADICE / p).parent / href
+            f = RADICE / href.lstrip("/")
             if f.exists():
                 css_letti.append(f)
-                parti_peso.append((href, f.stat().st_size))
+                parti_peso.append((href, f.stat().st_size, gz(f)))
         for f in css_letti:
             for blocco in re.findall(r"@font-face\s*\{(.*?)\}", f.read_text(encoding="utf-8"), re.S):
                 rng = re.search(r"unicode-range\s*:\s*([^;]+)", blocco)
                 if rng and "U+0000" not in rng.group(1).upper():
                     continue                            # latin-ext e altri: non servono a italiano e inglese
                 for u in re.findall(r"url\(\s*['\"]?([^'\")]+)", blocco):
-                    g = RADICE / u.lstrip("/") if u.startswith("/") else f.parent / u
+                    g = RADICE / u.lstrip("/")
                     if g.exists():
-                        parti_peso.append((u, g.stat().st_size))
+                        parti_peso.append((u, g.stat().st_size, g.stat().st_size))
+        for tag, k, v in e.link:
+            if tag == "script" and k == "src" and (RADICE / v.lstrip("/")).exists():
+                g = RADICE / v.lstrip("/")
+                parti_peso.append((v, g.stat().st_size, gz(g)))
         for href in e.icone:
             g = RADICE / href.lstrip("/")
             if g.exists():
-                parti_peso.append((href, g.stat().st_size))
-        # immagini: per ogni <picture>/<img> una sola scelta per modo (chiaro/scuro); si pesa il modo più pesante
-        per_modo = {"chiaro": 0, "scuro": 0}
-        scelte = []
-        for img in e.immagini:
-            src = img.get("src", "")
-            cand = candidati_srcset(img.get("srcset", ""))
-            scelta = next((u for u, w in cand if w == 720), src)
-            scelte.append(("chiaro", scelta))
-            if "-chiaro-" in scelta or "-chiaro-" in src:
-                scuro = next((u for s in e.sorgenti_img for u, w in candidati_srcset(s.get("srcset", ""))
-                              if w == 720 and "-scuro-" in u and u.replace("scuro", "chiaro") == scelta), None)
-                scelte.append(("scuro", scuro or scelta.replace("-chiaro-", "-scuro-")))
-            else:
-                scelte.append(("scuro", scelta))
-        for modo, u in scelte:
-            g = RADICE / u.lstrip("/")
-            if g.exists():
-                per_modo[modo] += g.stat().st_size
-        pesante = max(per_modo.values())
-        parti_peso.append(("immagini (il modo più pesante)", pesante))
-        peso = sum(s for _, s in parti_peso)
-        stampa_info.append(f"peso di {p}: {peso / 1024:.0f} KB (limite {LIMITE_HOME // 1024} KB) — "
-                           + ", ".join(f"{n} {s / 1024:.0f}" for n, s in parti_peso))
-        if peso > LIMITE_HOME:
-            err(14, f"{p}: peso {peso / 1024:.0f} KB > {LIMITE_HOME // 1024} KB")
-        if not any("/immagini/scena/" in u and "-720." in u for _, u in scelte):
-            err(14, f"{p}: nessuna scena a 720 px (/immagini/scena/…-720.webp)")
+                parti_peso.append((href, g.stat().st_size, g.stat().st_size))
+        per_modo = {}
+        for modo, lista in sfondi.items():
+            fs = [RADICE / u.lstrip("/") for u in lista if (RADICE / u.lstrip("/")).exists()]
+            per_modo[modo] = (sum(f.stat().st_size for f in fs),
+                              sum(gz(f) if f.suffix == ".svg" else f.stat().st_size for f in fs))
+        modo = max(per_modo, key=lambda m: per_modo[m][1])
+        parti_peso.append((f"sfondi ({modo}, il modo più pesante)", *per_modo[modo]))
+        crudo, trasferito = sum(s for _, s, _ in parti_peso), sum(z for _, _, z in parti_peso)
+        stampa_info.append(f"peso di {p}: {trasferito / 1024:.0f} KB trasferiti, {crudo / 1024:.0f} KB senza compressione "
+                           f"(limite {LIMITE_HOME // 1024} KB trasferiti) — "
+                           + ", ".join(f"{n} {s / 1024:.0f}/{z / 1024:.0f}" for n, s, z in parti_peso))
+        if trasferito > LIMITE_HOME:
+            err(14, f"{p}: peso {trasferito / 1024:.0f} KB trasferiti > {LIMITE_HOME // 1024} KB")
 
     # 15. collegamenti esterni
     ammessi = set()
@@ -837,28 +848,35 @@ def main():
             u = urlparse(v)
             if u.scheme == "mailto" or not u.netloc or u.netloc in ("nerina.eu", "www.nerina.eu"):
                 continue
-            if v.startswith("https://www.garanteprivacy.it") or v in ammessi:
+            if v.startswith("https://www.garanteprivacy.it") or v in ammessi or (p in HOME and v == PLAY):
                 continue
             err(15, f"{p}: collegamento esterno non ammesso {v}")
 
     # 16. immagini e caratteri (lavoro 10)
     for modo in ("chiaro", "scuro"):
-        for larg, massimo in SCENE.items():
-            rel = f"immagini/scena/passero-recanati-{modo}-{larg}.webp"
-            f = RADICE / rel
-            if not f.exists():
-                err(16, f"manca la scena {rel}")
-                continue
-            dati = f.read_bytes()
-            dim = dimensioni_webp(dati)
-            if dim is None:
-                err(16, f"{rel}: non è un WebP valido")
-                continue
-            if dim[0] != larg or dim[1] * 4 != larg * 5:
-                err(16, f"{rel}: misure {dim[0]}×{dim[1]}, attese {larg}×{larg * 5 // 4} (4:5)")
-            if len(dati) > massimo:
-                err(16, f"{rel}: {len(dati) / 1024:.0f} KB > {massimo // 1024} KB")
-            stampa_info.append(f"scena {rel}: {dim[0]}×{dim[1]}, {len(dati) / 1024:.1f} KB (limite {massimo // 1024})")
+        rel = f"immagini/scena/recanati-{modo}.svg"
+        f = RADICE / rel
+        if not f.exists():
+            err(16, f"manca la scena {rel}")
+        else:
+            s = f.read_text(encoding="utf-8")
+            if not s.startswith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + passero.VISTA + '"'):
+                err(16, f"{rel}: il riquadro non è passero.VISTA ({passero.VISTA})")
+            for vietato in ("<metadata", "c2pa", "var(", "<script", "<image", "<foreignObject", "@import"):
+                if vietato in s:
+                    err(16, f"{rel}: c'è «{vietato}»")
+            if re.search(r'(?:href|src)="(?!#)', s) or re.search(r"url\((?!#)", s):
+                err(16, f"{rel}: riferimento a un altro file")
+            stampa_info.append(f"scena {rel}: {f.stat().st_size / 1024:.1f} KB, {len(gzip.compress(s.encode(), 9)) / 1024:.1f} KB con gzip")
+        rel = f"immagini/carta/{'carta' if modo == 'chiaro' else 'lavagna'}-sfondo.webp"
+        f = RADICE / rel
+        dim = dimensioni_webp(f.read_bytes()) if f.exists() else None
+        if dim != (645, 1398):
+            err(16, f"{rel}: manca o non è il foglio 645 × 1398 dell'app ({dim})")
+        else:
+            stampa_info.append(f"carta {rel}: {dim[0]}×{dim[1]}, {f.stat().st_size / 1024:.1f} KB")
+    for f in (RADICE / "immagini" / "scena").glob("*.webp"):
+        err(16, f"immagini/scena/{f.name}: la scena WebP di prima non si usa più")
     for peso in PESI_FONTE:
         for sott in SOTTOINSIEMI_FONTE:
             rel = f"fonti/piazzolla-{peso}-{sott}.woff2"
@@ -910,19 +928,19 @@ def main():
         if re.search(r"@import|https?://|fonts\.googleapis", css):
             err(16, "fonti-v13.css: nessun @import e nessun indirizzo esterno")
 
-    # 17. home: composizione, ordine, frasi tolte, lista d'attesa, scena (lavoro 11)
+    # 17. home (lavoro 01 del 5/12): scena col passero, scritta, riga A1, due pulsanti e nient'altro
     def vera(sigle):
         return bool(aff) and all((aff.get(s) or {}).get("stato") == "vera" for s in sigle)
 
     H = testi.HOME
-    variante = "A3a" if config.SENSALE else "A3b"
     for p in HOME:
         if p not in analisi:
             err(17, f"manca la pagina {p}")
             continue
         lg = 1 if p.startswith("en/") else 0
         e = analisi[p]
-        seq, moduli = sequenza((RADICE / p).read_text(encoding="utf-8"))
+        grezzo = (RADICE / p).read_text(encoding="utf-8")
+        seq, moduli = sequenza(grezzo)
         if normalizza(e.titolo) != H["titolo"][lg]:
             err(17, f"{p}: <title> «{e.titolo}», atteso «{H['titolo'][lg]}»")
         h1 = [tx for lv, tx in e.titoli if lv == 1]
@@ -933,71 +951,31 @@ def main():
             err(17, f"{p}: descrizione «{e.descrizione}», attesa «{desc}» (solo le frasi vere)")
         if moduli:
             err(17, f"{p}: {moduli} elementi di modulo (§A.2: nessun modulo)")
-        marchi = [i for i in e.immagini if "/immagini/marchio-" in i.get("src", "")]
-        if len(marchi) != 1:
-            err(17, f"{p}: {len(marchi)} marchi, atteso 1 (il marchio largo in apertura, niente testata col marchio)")
-        # sequenza attesa, nell'ordine del §8.1; «assenti» = frasi e titoli che non devono esserci
-        attesi, assenti = ["[[img /immagini/marchio-"], []
+        if [i for i in e.immagini if "/immagini/marchio-" in i.get("src", "")]:
+            err(17, f"{p}: c'è il marchio: sopra l'illustrazione va solo la scritta, senza il passero del marchio")
+        voluto = [H["h1"][lg]]
         ap = testi.frase_con_sigla(*H["apertura"])
-        (attesi if vera(ap[0]) else assenti).append(normalizza(ap[1 + lg]))
-        attesi.append("[[img /immagini/scena/passero-recanati-chiaro-720.webp]]")
-        titoli_h2 = [tx for lv, tx in e.titoli if lv == 2]
-        for (tit, sig) in H["righe"]:
-            voce = (next(v for v in testi.FRASI_CON_SIGLA if variante in v[0]) if sig == "SENSALE"
-                    else testi.frase_con_sigla(*sig))
-            if vera(voce[0]):
-                attesi += [tit[lg], normalizza(voce[1 + lg])]
-                if tit[lg] not in titoli_h2:
-                    err(17, f"{p}: il titolo «{tit[lg]}» non è un <h2>")
-            else:
-                assenti.append(normalizza(voce[1 + lg]))
-                if tit[lg] in titoli_h2 or tit[lg] in [tx for _, tx in e.titoli]:
-                    err(17, f"{p}: la riga «{tit[lg]}» ha una frase non vera ({', '.join(voce[0])}) ma il titolo c'è")
-        st = testi.frase_con_sigla(*H["stato"])
-        (attesi if vera(st[0]) else assenti).append(normalizza(st[1 + lg]))
-        blocco = [H["attesa_titolo"][lg], normalizza(H["attesa_testo"][lg]), f"[[a {H['attesa_href'][lg]}]]",
-                  normalizza(H["attesa_link"][lg]), normalizza(H["attesa_nota"][lg])]
-        if vera(("A8",)):
-            attesi += blocco
-            if H["attesa_titolo"][lg] not in titoli_h2:
-                err(17, f"{p}: il titolo «{H['attesa_titolo'][lg]}» non è un <h2>")
-        else:
-            assenti += blocco
-        if not config.PLAY_PUBBLICA:
-            attesi.append(normalizza(H["play"][lg]))
-        attesi += [f"[[a {H['aziende_href'][lg]}]]", normalizza(H["aziende"][lg])]
-        pos = 0
-        for x in attesi:
-            k = seq.find(x, pos)
-            if k < 0:
-                err(17, f"{p}: manca, o non è al suo posto, «{x[:60]}»")
-            else:
-                pos = k + len(x)
-        for x in assenti:
-            if x in seq:
-                err(17, f"{p}: c'è «{x[:60]}», che deve uscire (frase non vera)")
-        # la scena (§9 e §A.5)
-        scene = [i for i in e.immagini if "/immagini/scena/" in i.get("src", "")]
-        if len(scene) != 1:
-            err(17, f"{p}: {len(scene)} scene, attesa 1")
-        else:
-            i = scene[0]
-            attese = dict(src="/immagini/scena/passero-recanati-chiaro-720.webp", width="720", height="900",
-                          loading="eager", decoding="async", sizes="(min-width: 700px) 660px, 100vw",
-                          alt=H["alt_scena"][lg])
-            for k_, v in attese.items():
-                if (i.get(k_) or "") != v:
-                    err(17, f"{p}: scena {k_}={i.get(k_)!r}, atteso {v!r}")
-            for modo, attr in (("chiaro", i.get("srcset", "")),
-                               ("scuro", next((s.get("srcset", "") for s in e.sorgenti_img
-                                               if "/immagini/scena/" in s.get("srcset", "")), ""))):
-                if sorted(candidati_srcset(attr)) != sorted(
-                        (f"/immagini/scena/passero-recanati-{modo}-{w}.webp", w) for w in (720, 1320)):
-                    err(17, f"{p}: srcset della scena ({modo}) «{attr}», attesi 720w e 1320w")
-            sorgente = next((s for s in e.sorgenti_img if "/immagini/scena/" in s.get("srcset", "")), {})
-            if sorgente.get("media") != "(prefers-color-scheme: dark)" or \
-                    sorgente.get("sizes") != "(min-width: 700px) 660px, 100vw":
-                err(17, f"{p}: <source> della scena senza media scuro o sizes giusti ({sorgente})")
+        if vera(ap[0]):
+            voluto.append(normalizza(ap[1 + lg]))
+        voluto += [f"[[a {PLAY}]]", H["accedi"][lg], f"[[a {H['iscriviti_href'][lg]}]]", H["iscriviti"][lg]]
+        if seq != " ".join(voluto):
+            err(17, f"{p}: in <main> «{seq[:160]}», atteso solo «{' '.join(voluto)[:160]}»")
+        pezzi = [f'<div class="scena" role="img" aria-label="{html.escape(H["alt_scena"][lg], quote=True)}">'
+                 f'<svg id="passero" class="passero" viewBox="{passero.VISTA}" preserveAspectRatio="xMidYMid slice" '
+                 'aria-hidden="true" focusable="false">', '<h1 class="scritta"><svg ', '<p class="apertura">',
+                 '<p class="azioni">']
+        pos = [grezzo.find(x) for x in pezzi]
+        if -1 in pos[:2] + pos[3:] or pos[:2] + pos[3:] != sorted(pos[:2] + pos[3:]):
+            err(17, f"{p}: ordine o forma di scena, scritta e pulsanti ({pos})")
+        if "scena" in css_testo and not re.search(r'\.scena\s*\{[^}]*url\("/immagini/scena/recanati-chiaro\.svg"\)', css_testo):
+            err(17, "sito.css: la scena chiara non è lo sfondo di .scena")
+        if not re.search(r'prefers-color-scheme: dark\)\s*\{\s*\.scena\s*\{[^}]*recanati-scuro\.svg', css_testo):
+            err(17, "sito.css: la scena scura non è lo sfondo di .scena nel tema scuro")
+        prima = ([H["play"][lg], H["aziende"][lg], H["attesa_testo"][lg], H["attesa_nota"][lg]] +
+                 [tit[lg] for tit, _ in H["righe"]] + [testi.frase_con_sigla(*H["stato"])[1 + lg]])
+        for x in prima:
+            if normalizza(x) in seq:
+                err(17, f"{p}: c'è ancora «{x[:50]}» (sotto l'illustrazione solo una riga e due pulsanti)")
 
     # 18. «Per le aziende» (lavoro 12, §4.3-4.4, §A.4): titolo, h1, descrizione, ordine, frasi non vere fuori col titolo
     A = testi.AZIENDE
@@ -1203,14 +1181,22 @@ def main():
     for p in pubblicate:
         e = analisi[p]
         marchi = [i for i in e.immagini if "/immagini/marchio-v1-" in i.get("src", "")]
-        if len(marchi) != 1:
-            err(20, f"{p}: {len(marchi)} marchi nuovi, atteso 1")
+        if len(marchi) != (0 if p in HOME else 1):
+            err(20, f"{p}: {len(marchi)} marchi nuovi, atteso {0 if p in HOME else 1}")
         for i in marchi:
             dim = misure_marchio.get(i["src"])
             if dim and abs(int(i["height"]) - int(i["width"]) * dim[1] / dim[0]) > 1:
                 err(20, f"{p}: marchio deformato ({i['width']}×{i['height']} contro {dim[0]}×{dim[1]})")
         if e.icone != ["/favicon-32.png"]:
             err(20, f"{p}: favicon {e.icone}, attesa /favicon-32.png")
+    pc = RADICE / "passero.css"
+    if not pc.exists():
+        err(20, "manca passero.css")
+    else:
+        resto = re.sub(r"/\*.*?\*/", "", pc.read_text(encoding="utf-8"), flags=re.S)
+        resto = re.sub(r"--p-[a-z0-9-]+:(?:#[0-9a-f]{6}|rgba\(\d+,\d+,\d+,[\d.]+\));", "", resto)
+        if re.sub(r"\s", "", resto) != ".passero{}@media(prefers-color-scheme:dark){.passero{}}":
+            err(20, f"passero.css: c'è altro oltre alle variabili --p-… del passero: {resto.strip()[:80]!r}")
     fav = RADICE / "favicon-32.png"
     dati = fav.read_bytes() if fav.exists() else b""
     if dati[:8] != b"\x89PNG\r\n\x1a\n" or (int.from_bytes(dati[16:20], "big"), int.from_bytes(dati[20:24], "big")) != (32, 32):

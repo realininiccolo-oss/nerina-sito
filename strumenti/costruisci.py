@@ -21,6 +21,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import config  # noqa: E402
 import gettoni as g_gettoni  # noqa: E402
 import grafica as g  # noqa: E402
+import passero  # noqa: E402
 import testi  # noqa: E402
 
 RADICE = pathlib.Path(__file__).resolve().parent.parent
@@ -162,8 +163,9 @@ def affermazioni():
 
 
 def pagina_casa(lang, aff):
-    """Home it o en (§4.1-4.2, §8.1, §A.2). Una frase con una sigla non `vera` in affermazioni.json esce, con il suo
-    titolo se ne ha uno: non si riscrive (§0)."""
+    """Home it o en (lavoro 01 del 5/12, Niccolò): l'illustrazione del passero dal bordo in alto, a tutta larghezza, con
+    sopra solo la scritta «nerina»; sotto la riga A1 (se `vera`) e due pulsanti, Accedi (Google Play) e Iscriviti (la
+    lista d'attesa). Il passero sta nella posa ferma dello stato «attesa»."""
     k = 0 if lang == "it" else 1
     H = testi.HOME
     vera = lambda sigle: all((aff.get(s) or {}).get("stato") == "vera" for s in sigle)
@@ -175,36 +177,19 @@ def pagina_casa(lang, aff):
              '<link rel="alternate" hreflang="it" href="https://nerina.eu/">\n'
              '<link rel="alternate" hreflang="en" href="https://nerina.eu/en/">\n'
              '<link rel="alternate" hreflang="x-default" href="https://nerina.eu/">\n'
-             '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="/sito.css">\n')
-    parti = [f'<h1 class="nascosto">{e(H["h1"][k])}</h1>',
-             g.logo(classe="logo logo-casa", misure="(min-width: 700px) 300px, 240px")]
+             '<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="/sito.css">\n'
+             '<link rel="stylesheet" href="/passero.css">\n')
+    scritta = (pathlib.Path(__file__).parent / "scritta.svg").read_text(encoding="utf-8").strip()
+    parti = [f'<div class="eroe"><div class="scena" role="img" aria-label="{e(H["alt_scena"][k])}">{passero.html()}</div>'
+             f'<h1 class="scritta">{scritta}<span class="nascosto">{e(H["h1"][k])}</span></h1></div>',
+             '<div class="sotto">']
     ap = testi.frase_con_sigla(*H["apertura"])
     if vera(ap[0]):
         parti.append(f'<p class="apertura">{e(ap[1 + k])}</p>')
-    scena = lambda modo: ", ".join(f"/immagini/scena/passero-recanati-{modo}-{w}.webp {w}w" for w in (720, 1320))
-    misure = "(min-width: 700px) 660px, 100vw"
-    parti.append(f'<picture class="scena"><source media="(prefers-color-scheme: dark)" srcset="{scena("scuro")}" '
-                 f'sizes="{misure}"><img src="/immagini/scena/passero-recanati-chiaro-720.webp" '
-                 f'srcset="{scena("chiaro")}" sizes="{misure}" width="720" height="900" '
-                 f'alt="{e(H["alt_scena"][k])}" loading="eager" decoding="async"></picture>')
-    variante = "A3a" if config.SENSALE else "A3b"
-    for titolo, sigle in H["righe"]:
-        voce = (next(v for v in testi.FRASI_CON_SIGLA if variante in v[0]) if sigle == "SENSALE"
-                else testi.frase_con_sigla(*sigle))
-        if vera(voce[0]):
-            parti.append(f'<section class="riga"><h2>{e(titolo[k])}</h2><p>{e(voce[1 + k])}</p></section>')
-    st = testi.frase_con_sigla(*H["stato"])
-    if vera(st[0]):
-        parti.append(f'<p class="stato">{e(st[1 + k])}</p>')
-    if vera(("A8",)):
-        parti.append(f'<section class="attesa"><h2>{e(H["attesa_titolo"][k])}</h2><p>{e(H["attesa_testo"][k])}</p>'
-                     f'<p><a href="{H["attesa_href"][k]}">{e(H["attesa_link"][k])}</a></p>'
-                     f'<p>{e(H["attesa_nota"][k])}</p></section>')
-    if not config.PLAY_PUBBLICA:
-        parti.append(f'<p class="play">{e(H["play"][k])}</p>')
-    else:
-        sys.exit("PLAY_PUBBLICA = True: il badge di Google Play non è ancora scritto (spec §3)")
-    parti.append(f'<p class="aziende"><a href="{H["aziende_href"][k]}">{e(H["aziende"][k])}</a></p>')
+    play = f"https://play.google.com/store/apps/details?id={config.PLAY_ID}"
+    parti.append(f'<p class="azioni"><a class="pulsante" href="{play}">{e(H["accedi"][k])}</a>'
+                 f'<a class="pulsante pulsante-pieno" href="{H["iscriviti_href"][k]}">{e(H["iscriviti"][k])}</a></p>'
+                 '</div>')
     return documento(lang, testa, "pagina-casa", "\n".join(parti), url_it, url_en, None, url_it if k == 0 else url_en,
                      casa=True)
 
@@ -279,7 +264,7 @@ def documento(lang, testa, classe, corpo_html, url_it, url_en, voci, attuale, ca
     testa = re.sub(r'<link rel="stylesheet" href="/(?:fonti|temi)[^"]*">\n', "", testa)
     testa = testa.replace('<link rel="stylesheet" href="/sito.css">\n', RISORSE)
     testa = testa.replace(ICONA_VECCHIA, ICONA)
-    fondo = piede_corto(lang, attuale) if corto else piede_nuovo(lang, url_it, url_en, attuale)
+    fondo = piede_corto(lang, attuale) if (casa or corto) else piede_nuovo(lang, url_it, url_en, attuale)
     return (f'<!doctype html>\n<html lang="{lang}">\n<head>\n{testa}{colori}</head>\n<body class="{classe}">\n'
             f"{testata(lang, url_it, url_en, casa)}\n<main id=\"contenuto\">\n{corpo_html.strip()}\n</main>\n"
             f"{fondo}\n</body>\n</html>\n")
@@ -375,6 +360,8 @@ def main():
         (RADICE / p).parent.mkdir(parents=True, exist_ok=True)
         (RADICE / p).write_text(pagina_attesa(lang, aff), encoding="utf-8", newline="\n")
         print("scritta", p)
+    passero.scrivi()
+    print("scritto passero.css")
     for lang, p in (("it", "aziende/index.html"), ("en", "en/business/index.html")):
         (RADICE / p).parent.mkdir(parents=True, exist_ok=True)
         (RADICE / p).write_text(pagina_aziende(lang, aff), encoding="utf-8", newline="\n")
