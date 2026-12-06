@@ -50,7 +50,8 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
     l'oggetto già scritto, poi la nota sull'email identica a quella di prima (dove si raccolgono i dati); c'è solo se A8
     è `vera`; nessun modulo; piè di pagina corto. [test cambiato, lavoro 02 del 5/12, D-JC] Al posto del segnaposto
     l'illustrazione «lista-attesa» di Design (SVG locale 240 × 240, senza metadati, script o riferimenti esterni; alt
-    di indice.txt in italiano, vuoto in inglese); nella testata la scritta «nerina» della home (stesso file e stessa
+    di indice.txt in italiano; [test cambiato, lavoro 02 del 6/12] in inglese «A bench with a lit lantern», prima
+    vuoto, D1 della regia); nella testata la scritta «nerina» della home (stesso file e stessa
     classe), che porta alla pagina iniziale.
 22. Il passero (lavoro 01 del 5/12): nella home la posa ferma dello stato «attesa» è già scritta (senza JavaScript o con
     il movimento ridotto si vede quella); passero.js ascolta prefers-reduced-motion e ha i dati di
@@ -1249,7 +1250,7 @@ def main():
         from urllib.parse import unquote
         if not oggetto or unquote(oggetto.group(1)) not in H["attesa_testo"][lg]:
             err(21, f"{p}: l'oggetto del mailto non è quello scritto nel testo")
-        alt = ("Una panchina con una lanterna accesa", "")[lg]
+        alt = ("Una panchina con una lanterna accesa", "A bench with a lit lantern")[lg]
         if (f'<img class="illustrazione" src="{ILLUSTRAZIONE}" width="240" height="240" alt="{alt}" '
                 'decoding="async">') not in grezzo:
             err(21, f"{p}: manca l'illustrazione, o non ha misure e alt giusti")

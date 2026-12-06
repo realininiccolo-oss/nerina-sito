@@ -174,8 +174,8 @@ ATTESA = dict(
     percorso=("/lista-attesa/", "/en/waiting-list/"),
     titolo=("Lista d'attesa · Nerina", "Waiting list · Nerina"),
     # Lavoro 02 del 5/12 (D-JC): il testo per il lettore di schermo di indice.txt (illustrazioni A, n. 15). In inglese
-    # un testo non c'è: alt vuoto, finché non lo scrive qualcuno (niente testi nuovi).
-    alt_illustrazione=("Una panchina con una lanterna accesa", ""),
+    # un testo non c'era; lavoro 02 del 6/12: la regia ha accettato la proposta (D1).
+    alt_illustrazione=("Una panchina con una lanterna accesa", "A bench with a lit lantern"),
 )
 
 # Lavoro 01 del 5/12: il piè di pagina corto di home e «Iscriviti» (una riga: tre pagine legali, nomi di PIEDE).
