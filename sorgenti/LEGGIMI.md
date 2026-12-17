@@ -4,9 +4,9 @@
 
 Le 10 pagine legali di nerina.eu (italiano e inglese), esportate dal prototipo di Nerina.
 
-- Commit del prototipo: `14faacfc55eb9258c78db600a7e78c9dfefe7485` (ramo main)
-- Data dell'esportazione: 16/12/2026
-- Testi: `docs/legale/informativa-bozza.md` e `termini-uso-bozza.md` (informativa versione 3.2 del 16/12/2026, termini versione 2 del 24/11/2026);
+- Commit del prototipo: `28f6c47c48e0bdf9c19b9523c02eaadc83510300` (ramo main)
+- Data dell'esportazione: 17/12/2026
+- Testi: `docs/legale/informativa-bozza.md` e `termini-uso-bozza.md` (informativa versione 3.3 del 18/12/2026, termini versione 2 del 24/11/2026);
   `src/prototipo/passero/web/pagine/` per le altre pagine e per l'inglese; dati da `config/gestore.yaml`
 
 `strumenti/costruisci.py` tiene di ogni pagina `<head>` e `<main>`; testata e piè di pagina li rifà (le voci del piè e
