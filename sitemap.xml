@@ -48,4 +48,40 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/terms/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/termini/"/>
   </url>
+  <url>
+    <loc>https://nerina.eu/contatti/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/contatti/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/contact/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/contatti/"/>
+  </url>
+  <url>
+    <loc>https://nerina.eu/en/contact/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/contatti/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/contact/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/contatti/"/>
+  </url>
+  <url>
+    <loc>https://nerina.eu/elimina-account/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/elimina-account/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/delete-account/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/elimina-account/"/>
+  </url>
+  <url>
+    <loc>https://nerina.eu/en/delete-account/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/elimina-account/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/delete-account/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/elimina-account/"/>
+  </url>
+  <url>
+    <loc>https://nerina.eu/sicurezza-minori/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/sicurezza-minori/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/child-safety/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/sicurezza-minori/"/>
+  </url>
+  <url>
+    <loc>https://nerina.eu/en/child-safety/</loc>
+    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu/sicurezza-minori/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/child-safety/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/sicurezza-minori/"/>
+  </url>
 </urlset>
