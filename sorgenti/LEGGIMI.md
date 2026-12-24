@@ -4,10 +4,11 @@
 
 Le 10 pagine legali di nerina.eu (italiano e inglese), esportate dal prototipo di Nerina.
 
-- Commit del prototipo: `a9ee173210270d79f290d307615b9bdd41851cd4` (ramo pagine-per-google, non ancora su main); informativa e termini da `928d6187`
+- Commit del prototipo: `a9ee173210270d79f290d307615b9bdd41851cd4` (ramo pagine-per-google, non ancora su main); termini da `928d6187`
 - `elimina-account` (it, en) rifatta il 24/12/2026 da `d3698bae` (ramo pagine-due-righe, non ancora su main), testi di @legale Q1 parte 1
+- `informativa` (it, en) rifatta il 24/12/2026 da `01383a749` (ramo informativa-331, non ancora su main): versione 3.3.1
 - Data dell'esportazione: 23/12/2026 (sicurezza-minori, elimina-account, contatti, it e en); informativa e termini 18/12/2026
-- Testi: `docs/legale/informativa-bozza.md` e `termini-uso-bozza.md` (informativa versione 3.3 del 19/12/2026, termini versione 2 del 24/11/2026);
+- Testi: `docs/legale/informativa-bozza.md` e `termini-uso-bozza.md` (informativa versione 3.3.1 del 24/12/2026, termini versione 2 del 24/11/2026);
   `src/prototipo/passero/web/pagine/` per le altre pagine e per l'inglese; dati da `config/gestore.yaml`
 
 `strumenti/costruisci.py` tiene di ogni pagina `<head>` e `<main>`; testata e piè di pagina li rifà (le voci del piè e
