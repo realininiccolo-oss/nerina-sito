@@ -28,3 +28,14 @@ Poi si copiano in `legali/`, con lo stesso albero, i 10 `index.html` di: `inform
 Le due pagine iniziali esportate non servono: il sito le genera da sé.
 
 Dopo: `python3 strumenti/costruisci.py` e `python3 strumenti/controlla.py`.
+
+## vetrina/
+
+Le cinque pagine nuove, lo stile e lo script della chat VETRINA (25/12/2026, D-VT), come sono arrivati, con `.txt` in
+fondo al nome: anche questa cartella finisce online e le copie non devono sembrare pagine. `strumenti/vetrina.py` ne fa
+`/`, `/per-te/`, `/mestieri/`, `/associazioni/`, `/sicurezza/`, `sito-nuovo.css` e `sito-nuovo.js`: cambia solo gli
+indirizzi, il `<head>` e le frasi dell'elenco `CORREZIONI`, dove vinceva il testo legale. Immagini in `immagini/`,
+carattere in `caratteri/`.
+
+Per aggiornarle: si sostituisce il file qui, poi `costruisci.py` e `controlla.py`. Se cambiano informativa o termini, il
+controllo 25 dice quali frasi delle pagine nuove rileggere.

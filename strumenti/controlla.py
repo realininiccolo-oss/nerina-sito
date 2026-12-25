@@ -56,6 +56,19 @@ controllo fallisce. Ogni errore è scritto con il numero del controllo fra paren
 22. Il passero (lavoro 01 del 5/12): nella home la posa ferma dello stato «attesa» è già scritta (senza JavaScript o con
     il movimento ridotto si vede quella); passero.js ascolta prefers-reduced-motion e ha i dati di
     strumenti/moto-attesa.json; tutti i gruppi che muove esistono.
+[test cambiato, 26/12/2026, D-VT] La home italiana non è più quella del lavoro 01 del 5/12: è la «casa» di VETRINA. I
+controlli 2, 5, 8, 9, 12, 14, 17, 20 e 22 sulla home valgono ora per la sola /en/, che resta com'era. Per le cinque
+pagine nuove (strumenti/vetrina.py):
+23. Le pagine, lo script e lo stile sono quelli che vetrina.py ricava da sorgenti/vetrina/; script solo /sito-nuovo.js
+    (più l'elenco dei mestieri, che sono dati); ogni file nominato da pagine, script, stile ed elenco esiste; lo script
+    non usa rete, cookie o memoria; le caselle e i pulsanti non mandano niente (nessun <form>); la bandiera porta a /en/.
+24. Le cinque pagine legali in fondo a ogni pagina; «Anteprima» sotto ogni schermata; «Oggi nell'app» o «In arrivo»
+    accanto a ogni caso, almeno a 16 px; la riga «Nerina è in prova» sulla casa e sui mestieri; niente store.
+25. Le frasi su durate, età, verifica, prezzi e dati (vetrina.FRASI_LEGALI) ci sono, e c'è ancora la frase legale da cui
+    vengono; nessuna promessa sulla pubblicità.
+26. La casa pesa al più 1,5 MB al primo caricamento, passero animato compreso; le altre immagini si caricano quando
+    servono; senza JavaScript e con meno movimento restano ferme.
+27. Contrasto ≥ 4,5:1 delle coppie testo e fondo pieno di sito-nuovo.css; ≥ 3:1 per le cifre grandi e l'anello del fuoco.
 """
 import gzip
 import html.parser
@@ -70,6 +83,7 @@ import config  # noqa: E402
 import gettoni  # noqa: E402
 import passero  # noqa: E402
 import testi  # noqa: E402
+import vetrina  # noqa: E402
 
 RADICE = pathlib.Path(__file__).resolve().parent.parent
 SORGENTI = "sorgenti/legali/"
@@ -79,7 +93,9 @@ PAGINE_LEGALI = [
     "informativa/index.html", "termini/index.html", "en/contact/index.html",
     "en/delete-account/index.html", "en/child-safety/index.html", "en/informativa/index.html", "en/terms/index.html",
 ]
-HOME = ["index.html", "en/index.html"]
+HOME = ["en/index.html"]                       # la home di prima, ora solo in inglese
+VETRINA = list(vetrina.FILE.values())
+OSM = "https://www.openstreetmap.org/copyright"   # il credito che la licenza della mappa chiede
 AZIENDE = ["aziende/index.html", "en/business/index.html"]
 ATTESA = [u.lstrip("/") + "index.html" for u in testi.ATTESA["percorso"]]
 NUOVE = HOME + ATTESA + AZIENDE
@@ -441,6 +457,171 @@ class Errori:
         self.voci.append((n, f"[{n}] {messaggio}"))
 
 
+LIMITE_CASA = 1_500_000
+# (testo, fondo, dove): le coppie di sito-nuovo.css su fondo pieno. I colori si leggono dal foglio.
+COPPIE_VETRINA = [
+    ("inchiostro", "carta", "testo"), ("inchiostro", "bianco", "biglietti e foglie"), ("inchiostro", "sabbia", "testo"),
+    ("terra", "carta", "collegamenti, «In arrivo»"), ("terra", "bianco", "collegamenti, «In arrivo»"),
+    ("muto", "bianco", "etichette"), ("muto", "carta", "etichette"),
+    ("bianco", "terra", "pulsanti"), ("bianco", "#8d3822", "pulsanti sotto il dito"), ("crema", "notte", "testo in fondo"),
+    ("#7d6654", "carta", "esempio nella casella"),
+]
+# Soglia 3:1: cifre da 46 px (testo grande) e anello del fuoco. Su sabbia nessun testo piccolo è color terra.
+COPPIE_GRANDI = [("#96391f", "sabbia", "numeri di «Come si comincia», 46 px"), ("terra", "sabbia", "anello del fuoco")]
+PORTE_LEGALI = ["/informativa/", "/termini/", "/sicurezza-minori/", "/elimina-account/", "/contatti/"]
+
+
+def controlla_vetrina(err, analisi, stampa_info, righe_contrasto):
+    grezze = {}
+    for p in VETRINA:
+        if p not in analisi:
+            err(23, f"manca la pagina {p}")
+        else:
+            grezze[p] = (RADICE / p).read_text(encoding="utf-8")
+    css_f, js_f = RADICE / "sito-nuovo.css", RADICE / "sito-nuovo.js"
+    for f in (css_f, js_f):
+        if not f.exists():
+            err(23, f"manca {f.name}")
+    if len(grezze) != len(VETRINA) or not css_f.exists() or not js_f.exists():
+        for n in (24, 25, 26, 27):
+            err(n, "mancano le pagine nuove (rifare costruisci.py)")
+        return
+    css = re.sub(r"/\*.*?\*/", "", css_f.read_text(encoding="utf-8"), flags=re.S)
+    js = js_f.read_text(encoding="utf-8")
+
+    # 23. quello che vetrina.py ricava, script e file
+    for percorso, testo in vetrina.file().items():
+        if (RADICE / percorso).read_text(encoding="utf-8") != testo:
+            err(23, f"{percorso} non è quello di strumenti/vetrina.py (rifare costruisci.py)")
+    esiste = lambda u: (RADICE / u.lstrip("/")).is_file()
+    for p, t in grezze.items():
+        script = re.findall(r"<script\b([^>]*)>(.*?)</script>", t, re.S)
+        attesi = [(' src="/sito-nuovo.js" defer', "")]
+        dati = [d for a, d in script if a == ' type="application/json" id="elenco"']
+        if [s for s in script if s[1] not in dati] != attesi or len(dati) != (1 if p == vetrina.FILE["mestieri"] else 0):
+            err(23, f"{p}: script non ammessi")
+        for d in dati:
+            elenco = json.loads(d)
+            for m in elenco["mestieri"]:
+                if not esiste(f"/immagini/mestieri/{m[5]}.webp"):
+                    err(23, f"{p}: manca il disegno di «{m[0]}»")
+            nomi = [m[0] for m in elenco["mestieri"]]
+            if len(set(nomi)) != len(nomi) or not set(elenco["prese"]) <= set(nomi):
+                err(23, f"{p}: mestieri ripetuti, o fra i primi otto uno che non c'è")
+            senza_js = re.search(r"disegnati:</strong>(.*?)\.</p>", t, re.S)
+            if not senza_js or len(senza_js.group(1).split(", ")) != len(nomi):
+                err(23, f"{p}: l'elenco senza JavaScript non ha gli stessi mestieri")
+        if "<form" in t:
+            err(23, f"{p}: c'è un <form>")
+        if re.search(r"""\son[a-z]+=|javascript:""", t):
+            err(23, f"{p}: codice in linea")
+        for u in re.findall(r'(?:src|srcset|data-viva)="([^"]+)"', t) + re.findall(r'<link[^>]* href="(/[^"]+)"', t):
+            if not u.startswith("/") or not esiste(u):
+                err(23, f"{p}: file mancante o indirizzo relativo {u}")
+        for posto, posa in re.findall(r'data-paese="(\w+)" data-posa="(\w+)"', t):
+            for u in (f"/immagini/paesaggi/{posto}.webp", f"/immagini/paesaggi/posatoio-{posa}.webp"):
+                if not esiste(u):
+                    err(23, f"{p}: manca {u}")
+        ids = re.findall(r'\sid="([^"]+)"', t)
+        if len(set(ids)) != len(ids):
+            err(23, f"{p}: id ripetuti")
+        for r in re.findall(r'aria-labelledby="([^"]+)"', t):
+            if r not in ids:
+                err(23, f"{p}: aria-labelledby verso {r}, che non c'è")
+        if t.count('<a class="lingua" href="/en/" hreflang="en" lang="en" aria-label="English">') != 1:
+            err(23, f"{p}: la bandiera non porta a /en/")
+        altre = analisi[p].alternate
+        if bool(altre) != (p == "index.html"):
+            err(23, f"{p}: hreflang {altre} (solo la casa ha una pagina in inglese)")
+    for u in re.findall(r"url\(([^)]+)\)", css):
+        if not esiste(u.strip("'\"")):
+            err(23, f"sito-nuovo.css: file mancante {u}")
+    for vietato in ("http", "fetch(", "XMLHttpRequest", "sendBeacon", "WebSocket", "document.cookie", "localStorage",
+                    "sessionStorage", "indexedDB", "import(", "eval(", "new Function", "innerHTML"):
+        if vietato in js:
+            err(23, f"sito-nuovo.js: «{vietato}»")
+
+    # 24. porte legali, «Anteprima», «Oggi nell'app / In arrivo», niente store
+    for p, t in grezze.items():
+        piede = t[t.index("<footer"):]
+        for u in PORTE_LEGALI:
+            if f'<a href="{u}">' not in piede:
+                err(24, f"{p}: in fondo manca {u}")
+        for fig in re.findall(r'<figure class="schermata">(.*?)</figure>', t, re.S):
+            if not re.search(r"<figcaption>Anteprima\. ", fig):
+                err(24, f"{p}: schermata senza «Anteprima»")
+        if "/immagini/schermate/" in t and len(re.findall(r"/immagini/schermate/", t)) != t.count("<figcaption>Anteprima. "):
+            err(24, f"{p}: una schermata è fuori da <figure class=schermata>")
+        for caso in re.findall(r'<section class="caso">(.*?)</section>', t, re.S):
+            if not re.search(r'<p class="stato"><strong(?: class="arrivo")?>(?:Oggi nell’app|In arrivo):</strong>', caso):
+                err(24, f"{p}: caso senza «Oggi nell'app» o «In arrivo»")
+        for v in ("play.google", "apps.apple", "itunes"):
+            if v in t:
+                err(24, f"{p}: collegamento a uno store")
+    for nome in ("casa", "mestieri"):
+        if '<p class="avviso">Nerina è in prova' not in grezze[vetrina.FILE[nome]]:
+            err(24, f"{vetrina.FILE[nome]}: manca la riga «Nerina è in prova»")
+    for sel in (r"\.stato", r"\.schermata figcaption", r"\.avviso"):
+        misure = [float(x) for x in re.findall(sel + r"[^{}]*\{[^}]*?font-size:([\d.]+)px", css)]
+        if not misure or min(misure) < 16:
+            err(24, f"sito-nuovo.css: {sel} sotto i 16 px, o senza misura ({misure})")
+
+    # 25. frasi e testi legali
+    testo = {p: testo_pagina(analisi[p]) for p in analisi}
+    for nome, frase, legale, fonte in vetrina.FRASI_LEGALI:
+        if normalizza(frase) not in testo[vetrina.FILE[nome]]:
+            err(25, f"{vetrina.FILE[nome]}: non c'è «{frase}»")
+        if normalizza(fonte) not in testo[f"{legale}/index.html"]:
+            err(25, f"{legale}: non c'è più «{fonte[:60]}…»: rileggere la pagina {nome}")
+    for p, t in grezze.items():
+        for v in ("pubblicit", "non si compra", "abbonat", "sponsor"):
+            if v in t.lower():
+                err(25, f"{p}: «{v}» (del posto e della pubblicità il sito non parla: D-WG)")
+
+    # 26. peso della casa. Si contano le immagini subito visibili, il passero animato e quelle che il browser prende in
+    # anticipo mentre si è in cima: fino a «Che cosa gli dicono» compreso.
+    casa = grezze["index.html"]
+    inizio = casa[:casa.index('<section class="porte')]
+    voci = {u for u in re.findall(r'<img[^>]* src="([^"]+)"', inizio)} | {"/immagini/passero.webp", "/favicon-32.png",
+                                                                         "/caratteri/piazzolla.woff2"}
+    peso = sum((RADICE / u.lstrip("/")).stat().st_size for u in voci if esiste(u))
+    peso += sum(len(gzip.compress((RADICE / u).read_bytes(), 9)) for u in ("index.html", "sito-nuovo.css", "sito-nuovo.js"))
+    stampa_info.append(f"peso della casa al primo caricamento: {peso / 1e6:.2f} MB (limite {LIMITE_CASA / 1e6:.1f})")
+    if peso > LIMITE_CASA:
+        err(26, f"la casa pesa {peso / 1e6:.2f} MB")
+    for p, t in grezze.items():
+        for img in re.findall(r"<img[^>]*>", t[t.index("</header>"):]):
+            if 'loading="lazy"' not in img:
+                err(26, f"{p}: immagine sotto la prima vista senza loading=lazy: {img[:80]}")
+        for img in re.findall(r"<img[^>]*data-viva[^>]*>", t):
+            if not re.search(r' src="[^"]+-fermo\.webp"', img):
+                err(26, f"{p}: l'animazione non parte ferma: {img[:80]}")
+        if re.search(r'(?<!-)src="[^"]*(?:/incisioni/[^"]*(?<!-fermo)|/passero|/passero-vola)\.webp"', t):
+            err(26, f"{p}: un'animazione parte da sola")
+    if "prefers-reduced-motion: reduce" not in js or "prefers-reduced-motion:reduce" not in css:
+        err(26, "script o stile non guardano prefers-reduced-motion")
+    if "html:not(.js) .solo-js{display:none}" not in css:
+        err(26, "sito-nuovo.css: i comandi non spariscono senza JavaScript")
+
+    # 27. contrasto
+    colori = dict(re.findall(r"--([a-z]+):(#[0-9a-f]{6})", css))
+    for soglia, fg, bg, uso in [(4.5, *x) for x in COPPIE_VETRINA] + [(3.0, *x) for x in COPPIE_GRANDI]:
+        a, b = (c if c.startswith("#") else colori[c] for c in (fg, bg))
+        if a not in css or b not in css:
+            err(27, f"{fg} su {bg}: il colore non è più nel foglio")
+        r = contrasto(a, b)
+        righe_contrasto.append(f"vetrina {fg} su {bg} ({uso}): {r:.2f}")
+        if r < soglia:
+            err(27, f"vetrina: {fg} su {bg} = {r:.2f} < {soglia} ({uso})")
+    if not re.search(r"\.inizio li::before\{[^}]*font-size:46px[^}]*color:#96391f", css):
+        err(27, "sito-nuovo.css: i numeri di «Come si comincia» non sono più a 46 px")
+    for p, t in grezze.items():
+        for sez in re.findall(r'<section class="[^"]*\bsabbia\b[^"]*"[^>]*>(.*?)</section>', t, re.S):
+            fuori = re.sub(r"<p\b.*?</p>|<a [^>]*><img.*?</a>", "", sez, flags=re.S)   # nei <p> i link sono inchiostro
+            if 'class="arrivo"' in sez or "<a " in fuori:
+                err(27, f"{p}: testo color terra su sabbia")
+
+
 def main():
     err = Errori()
     pagine = sorted(p.relative_to(RADICE).as_posix() for p in RADICE.rglob("*.html") if ".git" not in p.parts)
@@ -459,6 +640,8 @@ def main():
     # 2. nessuno script, nessuno stile in linea, nessuna risorsa esterna
     SCRIPT_AMMESSO = ' src="/passero.js" defer'
     for p, e in analisi.items():
+        if p in VETRINA:
+            continue                                    # controllo 23
         script = re.findall(r"<script\b([^>]*)>(.*?)</script>", (RADICE / p).read_text(encoding="utf-8"), re.S)
         ammessi = [s for s in script if p in HOME and s == (SCRIPT_AMMESSO, "")]
         if len(script) != len(ammessi) or e.n_script != len(script) or len(ammessi) > 1:
@@ -471,6 +654,9 @@ def main():
                         "sessionStorage", "indexedDB", "import(", "eval(", "new Function"):
             if vietato in js.read_text(encoding="utf-8"):
                 err(2, f"passero.js: «{vietato}» (niente rete, niente memoria del browser)")
+    for p, e in analisi.items():       # [corretto il 26/12] prima guardava solo l'ultima pagina dell'elenco
+        if p.startswith("sorgenti/"):
+            continue
         if e.n_style:
             err(2, f"<style> o style= in {p}")
         for tag, k, v in e.link:
@@ -484,7 +670,7 @@ def main():
                 err(2, f"risorsa esterna in {p}: <{tag} {k}={v}>")
             elif u.netloc in ("nerina.eu", "www.nerina.eu") and tag != "link":
                 err(2, f"risorsa assoluta in {p}: {v}")
-    if (RADICE / "sito.js").exists():
+    if (RADICE / "sito.js").exists():   # il file della v6
         err(2, "sito.js c'è ancora: il sito non ha JavaScript")
     for css in RADICE.rglob("*.css"):
         if ".git" in css.parts:
@@ -602,6 +788,8 @@ def main():
         for h, url in (("it", url_it), ("en", url_en), ("x-default", url_it)):
             if alt.get(h) != url:
                 err(7, f"{p}: hreflang {h} = {alt.get(h)!r}, atteso {url!r}")
+        if p in VETRINA:
+            continue                                    # la bandiera delle pagine nuove: controllo 23
         # Lavoro 01 del 5/12: ogni selettore (testata e piè di pagina) è una bandiera sola, verso l'altra lingua.
         altra, url_altra = ("en", url_en) if atteso == "it" else ("it", url_it)
         navi = re.findall(r'<nav class="lingua[^"]*" aria-label="Lingua · Language">(.*?)</nav>',
@@ -625,7 +813,7 @@ def main():
             err(7, f"manca la pagina {p}")
 
     # 8. parità it/en delle due pagine nuove
-    for it, en in (("index.html", "en/index.html"), tuple(ATTESA), ("aziende/index.html", "en/business/index.html")):
+    for it, en in (tuple(ATTESA), ("aziende/index.html", "en/business/index.html")):
         if it not in analisi or en not in analisi:
             err(8, f"manca {it if it not in analisi else en}")
             continue
@@ -689,7 +877,7 @@ def main():
         if (aff.get(scelta) or {}).get("stato") != "vera":
             err(10, f"config.SENSALE = {config.SENSALE} sceglie {scelta}, che è {(aff.get(scelta) or {}).get('stato')!r}")
     variante_non_ammessa = "A3a" if not config.SENSALE else "A3b"
-    for p in NUOVE:
+    for p in NUOVE + VETRINA:
         if p not in analisi:
             err(10, f"manca la pagina {p}")
             continue
@@ -868,7 +1056,7 @@ def main():
             u = urlparse(v)
             if u.scheme == "mailto" or not u.netloc or u.netloc in ("nerina.eu", "www.nerina.eu"):
                 continue
-            if v.startswith("https://www.garanteprivacy.it") or v in ammessi or (p in HOME and v == PLAY):
+            if v.startswith("https://www.garanteprivacy.it") or v in ammessi or (p in HOME and v == PLAY) or (p in VETRINA and v == OSM):
                 continue
             err(15, f"{p}: collegamento esterno non ammesso {v}")
 
@@ -1201,8 +1389,8 @@ def main():
     for p in pubblicate:
         e = analisi[p]
         marchi = [i for i in e.immagini if "/immagini/marchio-v1-" in i.get("src", "")]
-        if len(marchi) != (0 if p in HOME + ATTESA else 1):
-            err(20, f"{p}: {len(marchi)} marchi nuovi, atteso {0 if p in HOME + ATTESA else 1}")
+        if len(marchi) != (0 if p in HOME + ATTESA + VETRINA else 1):
+            err(20, f"{p}: {len(marchi)} marchi nuovi, atteso {0 if p in HOME + ATTESA + VETRINA else 1}")
         for i in marchi:
             dim = misure_marchio.get(i["src"])
             if dim and abs(int(i["height"]) - int(i["width"]) * dim[1] / dim[0]) > 1:
@@ -1300,6 +1488,9 @@ def main():
     if pc.exists() and pc.read_text(encoding="utf-8") != passero.css():
         err(22, "passero.css diverso da strumenti/passero-colori.json (rifare costruisci.py)")
 
+    # 23-27. le cinque pagine nuove (D-VT)
+    controlla_vetrina(err, analisi, stampa_info, righe_contrasto)
+
     print("Pagine controllate:", len(pagine))
     print("Contrasti:")
     for r in righe_contrasto:
@@ -1311,10 +1502,10 @@ def main():
         print(f"\n{len(err.voci)} errori; controlli falliti: {', '.join(map(str, falliti))}")
         for n, m in err.voci:
             print(" -", m)
-        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 23)))
+        print("\nRIEPILOGO " + " ".join(f"{n}:{'R' if n in falliti else 'V'}" for n in range(1, 28)))
         return 1
-    print("\nTutti i controlli 1-22 superati.")
-    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 23)))
+    print("\nTutti i controlli 1-27 superati.")
+    print("RIEPILOGO " + " ".join(f"{n}:V" for n in range(1, 28)))
     return 0
 
 

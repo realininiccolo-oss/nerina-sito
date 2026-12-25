@@ -84,4 +84,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu/en/child-safety/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu/sicurezza-minori/"/>
   </url>
+  <url>
+    <loc>https://nerina.eu/per-te/</loc>
+  </url>
+  <url>
+    <loc>https://nerina.eu/mestieri/</loc>
+  </url>
+  <url>
+    <loc>https://nerina.eu/associazioni/</loc>
+  </url>
+  <url>
+    <loc>https://nerina.eu/sicurezza/</loc>
+  </url>
 </urlset>

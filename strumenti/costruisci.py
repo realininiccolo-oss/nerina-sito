@@ -9,6 +9,8 @@ Lavoro 11: home it/en (testi in strumenti/testi.py, frasi non vere lasciate fuor
 (gettoni.py + stile.css), testata e piè di pagina nuovi su home e 404. «Per le aziende» (lavoro 12: aziende/, en/business/, noindex, §A.4); il
 lavoro 13: le legali nella veste nuova (piè di pagina del §4.1, indice dei titoli, interlinea larga),
 sitemap.xml e robots.txt.
+Dal 26/12/2026 (D-VT) la pagina iniziale italiana e /per-te/, /mestieri/, /associazioni/, /sicurezza/ vengono da
+sorgenti/vetrina/ (strumenti/vetrina.py); pagina_casa() scrive solo quella inglese.
 Uso: uv run --no-project python -X utf8 strumenti/costruisci.py   (dalla radice del repository)
 """
 import html
@@ -23,6 +25,7 @@ import gettoni as g_gettoni  # noqa: E402
 import grafica as g  # noqa: E402
 import passero  # noqa: E402
 import testi  # noqa: E402
+import vetrina  # noqa: E402
 
 RADICE = pathlib.Path(__file__).resolve().parent.parent
 SORGENTI = RADICE / "sorgenti" / "legali"
@@ -340,6 +343,8 @@ def scrivi_sitemap_robots():
                       f'    <xhtml:link rel="alternate" hreflang="it" href="https://nerina.eu{it}"/>',
                       f'    <xhtml:link rel="alternate" hreflang="en" href="https://nerina.eu{en}"/>',
                       f'    <xhtml:link rel="alternate" hreflang="x-default" href="https://nerina.eu{it}"/>', "  </url>"]
+    for url in list(vetrina.INDIRIZZI.values())[1:]:    # le pagine nuove, per ora solo in italiano
+        righe += ["  <url>", f"    <loc>https://nerina.eu{url}</loc>", "  </url>"]
     righe.append("</urlset>")
     (RADICE / "sitemap.xml").write_text("\n".join(righe) + "\n", encoding="utf-8", newline="\n")
     (RADICE / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://nerina.eu/sitemap.xml\n",
@@ -364,10 +369,11 @@ def main():
         print("scritta", p)
     # la home dopo le legali: così i numeri delle bandiere (id dei clipPath) delle legali non cambiano
     aff = affermazioni()
-    for lang, p in (("it", "index.html"), ("en", "en/index.html")):
-        (RADICE / p).parent.mkdir(parents=True, exist_ok=True)
-        (RADICE / p).write_text(pagina_casa(lang, aff), encoding="utf-8", newline="\n")
-        print("scritta", p)
+    g.bandiera("en")   # quella della home italiana di prima: tiene fermi i numeri delle bandiere delle pagine che seguono
+    (RADICE / "en").mkdir(exist_ok=True)
+    (RADICE / "en" / "index.html").write_text(pagina_casa("en", aff), encoding="utf-8", newline="\n")
+    print("scritta en/index.html")
+    vetrina.scrivi()
     for lang, url in zip(("it", "en"), testi.ATTESA["percorso"]):
         p = url.lstrip("/") + "index.html"
         (RADICE / p).parent.mkdir(parents=True, exist_ok=True)
